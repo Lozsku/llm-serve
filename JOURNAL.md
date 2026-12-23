@@ -621,3 +621,14 @@ with fixed seats. The card now says 36. The clip itself shows one round (93 agai
 saying once that it casts the model to 16-bit floats. Nothing has been sent to them.
 
 **Checkpoint 8 done.** That was the last one in the plan.
+
+## The paper (2026-12-23)
+
+**Made:** [`paper/main.pdf`](paper/main.pdf), all checkpoints in one arXiv-style report. `paper/figures.py` draws every figure from the saved results.
+
+**Every number was computed again from `experiments/`.** The journal's tables agree. Two things the journal had not said:
+- **Why only about 19 people fit against vLLM's 28:** a mixed request needs 248 cells on average, but the table gives everyone 768, because the longest needs 573
+  and lengths are rounded up to 256. About two thirds of the reserved memory is never used.
+- **One prediction was not committed before its run.** Pieces of 512 (checkpoint 5) was written down first, but committed together with its result.
+
+**The warning from checkpoint 8 became a contribution:** [vllm-project/vllm#77265](https://github.com/vllm-project/vllm/pull/77265), open and waiting for review.

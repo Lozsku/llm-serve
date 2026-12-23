@@ -7,7 +7,7 @@ Same rule as [local-llm](https://github.com/Lozsku/local-llm): **change one thin
 
 ![192 people at once: llm-serve against vLLM](docs/media/cp6-race.gif)
 
-**[Read the story](docs/blog.md)** · [watch the 95-second tour](docs/media/cp8-tour.mp4) · [every experiment](JOURNAL.md)
+**[Read the story](docs/blog.md)** · [the paper](paper/main.pdf) · [watch the 95-second tour](docs/media/cp8-tour.mp4) · [every experiment](JOURNAL.md)
 
 | # | Checkpoint | Result |
 |---|---|---|
@@ -45,4 +45,5 @@ The first start downloads Qwen3-0.6B (about 1.5 GB).
 | [`deploy/`](deploy) | Run it as a service: cluster, dashboard, alerts |
 | [`experiments/`](experiments) | Raw results, one folder per run |
 | [`JOURNAL.md`](JOURNAL.md) | Every experiment: prediction, result, lesson |
+| [`paper/`](paper) | The write-up as a paper: `uv run paper/figures.py`, then `tectonic paper/main.tex` |
 | [`docs/`](docs) | The story, the plan, documentary notes, charts and clips |
