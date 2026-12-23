@@ -23,7 +23,7 @@
 | 3 | **Continuous batching** | How much better than static at p50/p99? | Mac |
 | 4 | KV memory budget, bounded queue, cancellation | What happens at 2x overload: slow down, reject or crash? | Mac |
 | 5 | **Prefix cache**, chunked prefill | How much time to first token does a shared system prompt save? | Mac |
-| 6 | Run on an NVIDIA GPU, compare with vLLM on the same GPU | How far behind vLLM, and why? | Cloud |
+| 6 | Run on an NVIDIA GPU, compare with vLLM on the same GPU | How far behind vLLM, and why? | Kaggle T4 |
 | 7 | Docker, Helm, Prometheus, Grafana, injected failures | Can the dashboards show what broke? | Mac (CPU container) |
 | 8 | Demo, write-up, resume bullets; look for a useful vLLM or SGLang PR | | Mac |
 
@@ -34,7 +34,7 @@
 - **Fixed workload:** the same saved prompts, output lengths and arrival times for every version.
 - **Metrics:** requests/s, output tokens/s, time to first token, time per token, p50/p99, peak memory.
 - **Noise first:** repeat the baseline; differences inside the spread don't count.
-- **Heat:** short runs with cool-downs. The Air has no fan. Absolute speeds come from the cloud GPU; Mac runs are for ratios.
+- **Heat:** short runs with cool-downs. The Air has no fan. Absolute speeds come from the Kaggle GPU; Mac runs are for ratios.
 - **Memory:** hard cap on every GPU job, one job at a time, announce long runs first (an uncapped script froze the Mac in local-llm).
 - **Simple code:** a few flat files, settings at the top, no tool added before its checkpoint.
 
@@ -42,7 +42,7 @@
 
 | Need | Tool |
 |---|---|
-| Model and engine | Python 3.12, `uv`, PyTorch (Metal on the Mac, CUDA in the cloud) |
+| Model and engine | Python 3.12, `uv`, PyTorch (Metal on the Mac, CUDA on Kaggle) |
 | API | FastAPI, uvicorn |
 | Load tests | Our own small asyncio script |
 | Charts | matplotlib |
@@ -54,6 +54,9 @@ prompts, so it is only an optional extra at the end.
 ## Compute
 
 - No training, so far lighter than local-llm. Checkpoints 0-5, 7 and 8 fit on the MacBook Air (M5, 16 GB).
-- Checkpoint 6 needs one rented 24 GB NVIDIA GPU for a planned 5-10 hours. At about $0.34-0.89/hour for an
-  RTX 4090 (December 2026, check before renting) that is under $10, plus a little storage. Ask before spending; shut it down after.
+- Checkpoint 6 runs in a free Kaggle notebook (commonly about 30 GPU-hours a week; planned use 5-10). Server, vLLM and
+  load test share the notebook and talk over localhost. Colab is the backup.
+  - Pick the T4, not the P100: vLLM needs compute capability 7.5+. Use one of the two T4s, and fp16 for both servers.
+  - Check the CUDA driver first: vLLM releases after 0.32.0 need a CUDA 13 driver, so an older version may have to be pinned.
+  - Optional: 1-2 hours on a rented RTX 4090 for faster headline numbers (under $2). Ask before spending.
 - k3d on a Mac can't use the Mac's GPU, so checkpoint 7 tests operations on CPU, not speed.
