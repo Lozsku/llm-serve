@@ -12,6 +12,7 @@ run() {  # name, prefix store, piece, requests per second, workload, repeat
   grep -iE "error|traceback" "$out/errors.txt"
   rm -f "$out/errors.txt"; sleep 5
 }
+if [ "$1" != 512 ]; then
 for rep in 1 2; do
   run neither 0 0 3 shared $rep
   run pieces 0 128 3 shared $rep
@@ -19,4 +20,10 @@ for rep in 1 2; do
   run both 4096 128 3 shared $rep
   run neither 0 0 4 workload $rep  # the control: requests that share nothing
   run both 4096 128 4 workload $rep
+done
+fi
+# The follow-up: 128 was too small. Is 512 better? (bench/prefix.sh 512 runs only this part, about 3 minutes)
+for rep in 1 2; do
+  run pieces512 0 512 3 shared $rep
+  run both512 4096 512 4 workload $rep
 done

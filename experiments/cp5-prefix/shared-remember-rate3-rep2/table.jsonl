@@ -1,0 +1,5 @@
+{"steps": 15, "tokens": 15, "jobs": 1, "most_seated": 1, "prompt_tokens": 857, "known_tokens": 0, "seconds": 0.5474937079998199}
+{"steps": 15, "tokens": 15, "jobs": 1, "most_seated": 1, "prompt_tokens": 855, "known_tokens": 0, "seconds": 0.32666666599106975}
+{"steps": 15, "tokens": 15, "jobs": 1, "most_seated": 1, "prompt_tokens": 864, "known_tokens": 0, "seconds": 0.3459127090172842}
+{"steps": 15, "tokens": 15, "jobs": 1, "most_seated": 1, "prompt_tokens": 852, "known_tokens": 0, "seconds": 0.37376945800497197}
+{"steps": 561, "tokens": 3777, "jobs": 63, "most_seated": 16, "prompt_tokens": 53884, "known_tokens": 51496, "seconds": 27.202815166005166}

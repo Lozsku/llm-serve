@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 FPS, SPEED, W, H, PATIENCE = 25, 4, 1280, 720, 2.0
 BG, PANEL, INK, DIM, GREY = '#0d1117', '#161b22', '#e6edf3', '#8b949e', '#6e7681'
-YELLOW, HAPPY, RED, LATE = '#ffe600', '#857800', '#ff4d4d', '#7a2626'
+YELLOW, GREEN, RED = '#ffe600', '#00e676', '#ff1744'
 MENLO = '/System/Library/Fonts/Menlo.ttc'
 big, body, small = (ImageFont.truetype(MENLO, s) for s in (24, 17, 15))
 COLS, TILE, GAP = 16, 31, 6
@@ -32,7 +32,10 @@ def draw_tile(d, x, y, r, t):
     elif age < r['latency_s']:
         d.rounded_rectangle(box, 5, fill=YELLOW)
     else:
-        d.rounded_rectangle(box, 5, fill=HAPPY if r['first_token_s'] <= PATIENCE else LATE)
+        if r['first_token_s'] <= PATIENCE:
+            d.rounded_rectangle(box, 5, fill=GREEN)
+        else:
+            d.rounded_rectangle(box, 5, fill=BG, outline=RED, width=4)
 
 
 def frame(t, sides):
@@ -54,8 +57,8 @@ def frame(t, sides):
                           f'{sum(f > PATIENCE for f in started):3}    try again: {refused:3}', font=body, fill=INK)
     x = 30
     for color, label in ((GREY, 'waiting'), (RED, 'waiting over 2 s'), (YELLOW, 'answer being written'),
-                         (HAPPY, 'done, started in time'), (LATE, 'done, started too late')):
-        d.rounded_rectangle((x, 610, x + 18, 628), 4, fill=color)
+                         (GREEN, 'done, started in time'), (BG, 'done, started too late')):
+        d.rounded_rectangle((x, 610, x + 18, 628), 4, fill=color, outline=RED if color == BG else None, width=3)
         d.text((x + 26, 610), label, font=small, fill=DIM)
         x += 50 + small.getlength(label)
     d.text((x, 610), 'x  told to try again', font=small, fill=DIM)

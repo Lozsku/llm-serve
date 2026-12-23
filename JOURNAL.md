@@ -383,3 +383,56 @@ started. The warm-up now begins with different text.
 | Remembering only | shared, 3/s | 165 | 0.06 s | 0.13 s |
 | Both | shared, 3/s | 165 | 0.06 s | 0.10 s |
 | Neither, then both | mixed, 4/s (control) | 228, no change | 0.06 s, no change | 0.13 s, then 0.10 s |
+
+**A follow-up, before the write-up:** reading 128 tokens at a time turned out to be harmful (results below). So one more question: is 512
+better? **Predictions:** shared at 3/s without remembering: first words 0.5 s, pause 0.25 s, 118 tokens/s. Mixed at 4/s with
+remembering: first words 0.07 s, the same as reading in one go.
+
+**At a glance:** 8 people ask about the same 1,700-token handbook at once. Read again for everyone, the last one waits 4 s. Remembered, 0.26 s.
+
+![8 people, with and without the prefix store](docs/media/cp5-remember.gif)
+
+*(A real run at real speed, both sides reading 512 tokens at a time. One earlier visitor asked before the clock started, so the right side already
+knew the handbook. All 8 answers are the same on both sides. Sharper version: [`cp5-remember.mp4`](docs/media/cp5-remember.mp4).)*
+
+![Each change on its own](docs/media/cp5-prefix.png)
+
+**Results** (`experiments/cp5-prefix/`, code `b62a67a`, average of 2 repeats):
+
+| Requests | Server | Tokens/s | Median first words | Median full answer | Typical longest pause |
+|---|---|---|---|---|---|
+| shared, 3/s | Neither | 123 | 0.24 s | 6.9 s | 0.34 s |
+| shared, 3/s | Pieces of 128 | 98 | **5.3 s** | 10.5 s | 0.11 s |
+| shared, 3/s | Pieces of 512 | 120 | 0.52 s | 7.2 s | 0.17 s |
+| shared, 3/s | **Remembering** | **142** | **0.06 s** | **3.7 s** | **0.11 s** |
+| shared, 3/s | Remembering + pieces of 128 | 141 | 0.06 s | 3.8 s | 0.11 s |
+| mixed, 4/s (control) | Neither | 216 | 0.07 s | 2.8 s | 0.18 s |
+| mixed, 4/s (control) | Remembering + pieces of 128 | 208 | **0.51 s** | 3.7 s | 0.13 s |
+| mixed, 4/s (control) | **Remembering + pieces of 512** (the new default) | 220 | 0.09 s | 2.8 s | 0.15 s |
+
+**Predictions:**
+
+| Prediction | Result | Right? |
+|---|---|---|
+| Remembering: first words 0.06 s | 0.06 s | Yes |
+| Remembering: 165 tokens/s | 142 | Too high: the people who come decide the speed, and there were not enough of them |
+| Neither: first words 4 s | 0.24 s (but the slowest 6.5 s) | No: half the people still found a free seat |
+| Pieces of 128 cost little (110 tokens/s, 4.5 s) | 98 tokens/s, 5.3 s, against 0.24 s without | Right about the number, wrong about the comparison: I had expected 4 s without pieces |
+| Control unchanged | First words 0.07 to 0.51 s with pieces of 128 | **No.** This is why there is a control |
+| Pieces of 512: 0.5 s, 0.25 s pause, 118 tokens/s; no harm to mixed requests | 0.52 s, 0.17 s, 120; no harm beyond the noise | Yes |
+
+**What I learned:**
+- **Remembering is nearly free and helps everything at once:** 96% of all prompt tokens were copied instead of read. First words come 4 times
+  sooner, answers finish in about half the time, and the pauses shrink too, because there is hardly anything left to read.
+- **Reading in pieces is a trade, not a gift.** Small pieces protect the people writing and starve the people arriving. At 128 tokens per
+  step, an 850-token prompt needs 7 steps, and only one prompt is read at a time, so a line forms behind it.
+- **512 is the middle:** pauses half as long as without pieces, for the same speed. It matters when a long prompt is new.
+- **A default needs a control.** I had set 128 as the default. The shared requests looked fine with it (remembering hid the harm); the mixed ones did not.
+
+**A mistake caught:** the first clip was recorded with pieces of 128 on both sides, which made the left side look worse (7.6 s) than a sensible
+server is (4.05 s). Recorded again with 512.
+
+**Not solved:** only one prompt is read at a time, and the store keeps whole prompts, so two long prompts with the same start are kept twice. vLLM
+shares memory in small blocks instead. Checkpoint 6 shows what that is worth.
+
+**Checkpoint 5 done.** With the new default, `check_flood.py` passes and `check_api.py` 12/12. Next: checkpoint 6, against vLLM on a Kaggle GPU.

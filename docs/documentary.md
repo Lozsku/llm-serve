@@ -83,3 +83,20 @@ thing that failed was a test client that refused to try again.
 **Numbers for the screen.** 15 to 36 to 84 people in time, out of 192 · longest wait 32 s to 2.7 s · 21 conversations in the space of 8.
 
 **Visuals.** `cp4-flood.mp4` (the wall of red) · `cp4-waiting.png` · `cp4-outcomes.png`
+
+## Chapter 5: The server that remembers
+
+**The hook.** Every chatbot starts every conversation by reading the same long instructions. Every single time, for every single person.
+
+**What happened.** The server now keeps what it has read. 8 people ask about the same handbook: the last one used to wait 4 seconds, now a
+quarter of a second. The answers are word for word the same.
+
+**The surprise.** The second idea backfired. Reading long prompts in small pieces should be kinder to everyone. It made newcomers wait 20
+times longer, because the pieces were too small. Four times bigger pieces fixed it.
+
+**Behind the scenes.** The first clip looked even better, 7.6 seconds against 0.3. It was thrown away: both sides used the bad setting, so the
+comparison was unfair.
+
+**Numbers for the screen.** 4.05 s to 0.26 s · 96% of the reading skipped · 0.24 s to 5.3 s with pieces that are too small.
+
+**Visuals.** `cp5-remember.mp4` (red rows turning yellow one by one, against all at once) · `cp5-prefix.png`

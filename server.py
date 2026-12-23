@@ -26,7 +26,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--seats', type=int, default=32, help='most conversations at once, if memory allows')
 parser.add_argument('--line', type=int, default=8, help='most people waiting; anyone after that is told to try again')
 parser.add_argument('--prefix', type=int, default=4096, help='tokens of already read text to remember (112 KB each); 0 = none')
-parser.add_argument('--piece', type=int, default=128, help='read at most this many prompt tokens between two steps; 0 = no limit')
+parser.add_argument('--piece', type=int, default=512, help='read at most this many prompt tokens between two steps; 0 = no limit')
 args = parser.parse_args()
 MAX_LEN = 4096  # prompt + answer, in tokens
 model, tok = load()
