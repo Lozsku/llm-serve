@@ -154,3 +154,59 @@ re-measures "one at a time" instead of reusing the old numbers.
 - **Batches of 8, 2/s:** about 130 tokens/s and a median of about 4 s.
 - **Batches of 8, 4/s:** the new ceiling, about 140 tokens/s. That is far below 420, because answers have mixed lengths and the
   whole batch waits for the longest: I expect **about half the seats to be empty** on average.
+
+**At a glance:** batching cuts the typical wait in half, but almost half the seats sit empty.
+
+![The same 64 requests, one at a time and in batches](docs/media/cp2-timeline.png)
+
+![One real batch, seat by seat](docs/media/cp2-empty-seats.png)
+
+**Results** (`experiments/cp2-static/`, code `c7b7862`, average of 3 repeats, which differ by at most 4%):
+
+| Server | Load | Output tokens/s | Median full answer | Slowest | Median first words | Empty seats |
+|---|---|---|---|---|---|---|
+| One at a time | 2/s | 85 | 12.0 s | 19.0 s | 11.5 s | none |
+| Batches of 8 | 2/s | **106** (+25%) | **6.2 s** | 12.2 s | 4.4 s | 48% |
+| Batches of 8 | 4/s | 109 | 12.3 s | 22.6 s | 11.7 s | 49% |
+
+**With every seat full** (`experiments/cp2-batch-size/`, equal prompts of about 110 tokens, no server):
+
+| People in the batch | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| Time per step | 10.8 ms | 15.6 ms | 17.0 ms | 19.7 ms | 24.5 ms |
+| Tokens/s | 93 | 128 | 236 | 407 | 654 |
+
+![Tokens per second by batch size](docs/media/cp2-batch-size.png)
+
+**Predictions:**
+
+| Prediction | Result | Right? |
+|---|---|---|
+| One at a time: 82 tokens/s, median 12 s | 85, 12.0 s | Yes |
+| Batches of 8 at 2/s: 130 tokens/s, median 4 s | 106, 6.2 s | No: too optimistic |
+| Ceiling at 4/s: 140 tokens/s | 109 | No |
+| About half the seats empty | 48-49% | Yes |
+| Step times 11 / 14 / 19 / 30 ms for 1 / 4 / 8 / 16 | 10.8 / 17.0 / 19.7 / 24.5 ms | Close for 1 and 8 |
+
+**Why was the ceiling lower than predicted?** Under load a step took about 30 ms, not 20. `bench/step_cost.py` changed one thing at
+a time, always 8 people:
+
+| Batch of 8 | First token | Each step |
+|---|---|---|
+| Short prompts (110 tokens) | 112 ms | 19.8 ms |
+| Long prompts (about 440) | 449 ms | 30.5 ms |
+| Long prompts, plus a mask for filler | 492 ms | 30.5 ms |
+| Mixed prompts with filler | 493 ms | 30.5 ms |
+
+So the mask costs almost nothing, but **length does, and filler makes everyone as long as the longest prompt**. In the load test,
+57% of the prompt space was filler.
+
+**What I learned:**
+- **Batching is a big win that static batching mostly wastes.** Eight full seats give 407 tokens/s on short prompts; real mixed traffic got 109.
+- **Three kinds of waste:** seats left empty by short answers (about half), filler that makes short prompts cost as much as long
+  ones, and newcomers waiting for a whole batch to end.
+- **Each person's words arrive more slowly:** about 34 tokens/s instead of 93. Six of the 64 requests finished later than they would
+  have one at a time. Most people still win, because the line moves faster.
+- **My prediction failed because the speed came from a test with short prompts.** Benchmarks need realistic lengths.
+
+**Checkpoint 2 done.** Next: checkpoint 3, continuous batching, which fills a seat the moment it is free.

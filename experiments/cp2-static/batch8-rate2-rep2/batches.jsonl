@@ -1,0 +1,16 @@
+{"start": 250458.603, "seconds": 0.318, "jobs": 1, "steps": 16, "tokens": 16, "still_waiting": 0, "prompt_tokens": 435, "prompt_cells": 435}
+{"start": 250458.923, "seconds": 0.237, "jobs": 1, "steps": 16, "tokens": 16, "still_waiting": 0, "prompt_tokens": 429, "prompt_cells": 429}
+{"start": 250459.161, "seconds": 0.176, "jobs": 1, "steps": 16, "tokens": 16, "still_waiting": 0, "prompt_tokens": 34, "prompt_cells": 34}
+{"start": 250459.338, "seconds": 1.616, "jobs": 1, "steps": 128, "tokens": 128, "still_waiting": 1, "prompt_tokens": 435, "prompt_cells": 435}
+{"start": 250460.954, "seconds": 0.238, "jobs": 1, "steps": 16, "tokens": 16, "still_waiting": 1, "prompt_tokens": 429, "prompt_cells": 429}
+{"start": 250461.192, "seconds": 0.346, "jobs": 1, "steps": 32, "tokens": 32, "still_waiting": 0, "prompt_tokens": 34, "prompt_cells": 34}
+{"start": 250461.687, "seconds": 1.436, "jobs": 1, "steps": 128, "tokens": 128, "still_waiting": 4, "prompt_tokens": 115, "prompt_cells": 115}
+{"start": 250463.122, "seconds": 3.295, "jobs": 4, "steps": 128, "tokens": 336, "still_waiting": 7, "prompt_tokens": 757, "prompt_cells": 1720}
+{"start": 250466.418, "seconds": 4.23, "jobs": 7, "steps": 128, "tokens": 480, "still_waiting": 11, "prompt_tokens": 1939, "prompt_cells": 3094}
+{"start": 250470.648, "seconds": 4.412, "jobs": 8, "steps": 128, "tokens": 464, "still_waiting": 17, "prompt_tokens": 817, "prompt_cells": 3424}
+{"start": 250475.061, "seconds": 4.538, "jobs": 8, "steps": 128, "tokens": 496, "still_waiting": 16, "prompt_tokens": 2454, "prompt_cells": 3544}
+{"start": 250479.599, "seconds": 2.376, "jobs": 8, "steps": 64, "tokens": 240, "still_waiting": 14, "prompt_tokens": 1481, "prompt_cells": 3576}
+{"start": 250481.974, "seconds": 4.504, "jobs": 8, "steps": 128, "tokens": 592, "still_waiting": 17, "prompt_tokens": 1235, "prompt_cells": 3560}
+{"start": 250486.478, "seconds": 4.501, "jobs": 8, "steps": 128, "tokens": 432, "still_waiting": 9, "prompt_tokens": 915, "prompt_cells": 3576}
+{"start": 250490.979, "seconds": 4.475, "jobs": 8, "steps": 128, "tokens": 480, "still_waiting": 1, "prompt_tokens": 1384, "prompt_cells": 3528}
+{"start": 250495.454, "seconds": 0.177, "jobs": 1, "steps": 16, "tokens": 16, "still_waiting": 0, "prompt_tokens": 37, "prompt_cells": 37}

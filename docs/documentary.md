@@ -34,3 +34,20 @@ got to run on a warm track. Also, the first demo clip had the model blaming the 
 **Numbers for the screen.** 0.08 s to the first words · 0 measurable cost for the API · 6.0 s in line when busy.
 
 **Visuals.** `cp1-streaming.mp4` · `cp1-words.png` · `cp1-first-words.png`
+
+## Chapter 2: The bus that waits
+
+**The hook.** Eight people can ride at once. So why is the bus half empty?
+
+**What happened.** The server learned to answer eight people together, like a bus instead of a taxi. The typical wait at 2 requests per
+second fell from 12 seconds to 6.
+
+**The surprise.** Almost half the seats are empty. Someone who wants 16 words gets off early, but nobody may take the seat until the
+person who wants 128 has arrived. With every seat full, the same laptop writes 407 tokens (pieces of words) a second; in real traffic, 109.
+
+**Behind the scenes.** The prediction was 140 and the result was 109. The missing speed was hiding in the filler: short prompts are
+padded to match the longest one, and everyone pays for its length.
+
+**Numbers for the screen.** 12 s to 6 s typical wait · 48% empty seats · 407 possible, 109 achieved.
+
+**Visuals.** `cp2-timeline.png` (the steps of the bus leaving) · `cp2-empty-seats.png` · `cp2-batch-size.png`
