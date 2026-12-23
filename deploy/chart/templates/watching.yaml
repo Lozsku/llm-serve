@@ -1,0 +1,52 @@
+{{- range $name, $w := dict "prometheus" (dict "port" 9090 "node" 30090 "ready" "/-/ready" "mounts" (list (list "prometheus.yml" "/etc/prometheus/prometheus.yml") (list "alerts.yml" "/etc/prometheus/alerts.yml"))) "grafana" (dict "port" 3000 "node" 30030 "ready" "/api/health" "mounts" (list (list "datasource.yml" "/etc/grafana/provisioning/datasources/datasource.yml") (list "dashboards.yml" "/etc/grafana/provisioning/dashboards/dashboards.yml") (list "dashboard.json" "/dashboards/dashboard.json"))) }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: {{ $name }}}
+data:
+{{- range $w.mounts }}
+  {{ first . }}: |
+{{ $.Files.Get (printf "files/%s" (first .)) | indent 4 }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $name }}}
+spec:
+  selector: {matchLabels: {app: {{ $name }}}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+      annotations: {files: {{ range $w.mounts }}{{ $.Files.Get (printf "files/%s" (first .)) | sha256sum | trunc 8 }}{{ end }}}  # new files, new pod
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ $name }}
+          image: {{ get $.Values $name }}
+          ports: [{containerPort: {{ $w.port }}}]
+          readinessProbe: {httpGet: {path: {{ $w.ready }}, port: {{ $w.port }}}, periodSeconds: 2}
+{{- if eq $name "grafana" }}
+          env:  # look, no login; only this Mac can reach it. No calls home.
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_DISABLE_LOGIN_FORM, value: "true"}
+            - {name: GF_DASHBOARDS_MIN_REFRESH_INTERVAL, value: 1s}
+            - {name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /dashboards/dashboard.json}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false"}
+            - {name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES, value: "false"}
+            - {name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true"}
+{{- end }}
+          volumeMounts:
+{{- range $w.mounts }}
+            - {name: files, mountPath: {{ last . }}, subPath: {{ first . }}}
+{{- end }}
+      volumes: [{name: files, configMap: {name: {{ $name }}}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $name }}}
+spec:
+  type: NodePort
+  selector: {app: {{ $name }}}
+  ports: [{port: {{ $w.port }}, nodePort: {{ $w.node }}}]
+{{- end }}

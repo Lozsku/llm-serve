@@ -5,6 +5,7 @@ The KV cache is the memory of a conversation: the keys and values of every token
 through the network alone. Its space is reserved up front, one slot per possible token.
 """
 import json
+import os
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -114,7 +115,15 @@ class Qwen3(nn.Module):
         cos, sin = angles.cos().to(x.dtype), angles.sin().to(x.dtype)
         for layer, kv in zip(self.layers, cache):
             x = layer(x, cos, sin, kv, pos, end, mask)
-        return self.norm(x[:, -1]) @ self.embed_tokens.weight.T  # input and output share one embedding table
+        # input and output share one embedding table. Written this way round because x @ table.T makes a CPU copy the whole
+        # table (0.6 GB) for every token
+        return (self.embed_tokens.weight @ self.norm(x[:, -1]).T).T
+
+
+def find(name):
+    """A file of the model: from the folder MODEL_DIR if set (containers), otherwise from Hugging Face's cache."""
+    folder = os.environ.get('MODEL_DIR')
+    return os.path.join(folder, name) if folder else hf_hub_download(REPO, name)
 
 
 def load(device=None, dtype=None):
@@ -124,10 +133,10 @@ def load(device=None, dtype=None):
         torch.mps.set_per_process_memory_fraction(MEMORY_LIMIT_GB * 1e9 / torch.mps.recommended_max_memory())
     if device == 'cuda':
         torch.cuda.set_per_process_memory_fraction(MEMORY_LIMIT_GB * 1e9 / torch.cuda.get_device_properties(0).total_memory)
-    config = json.load(open(hf_hub_download(REPO, 'config.json')))
+    config = json.load(open(find('config.json')))
     with torch.device('meta'):
         model = Qwen3(config)
-    weights = load_file(hf_hub_download(REPO, 'model.safetensors'))
+    weights = load_file(find('model.safetensors'))
     weights = {k.removeprefix('model.'): v.to(dtype) for k, v in weights.items() if k != 'lm_head.weight'}
     model.load_state_dict(weights, assign=True)
-    return model.to(device).eval(), Tokenizer.from_file(hf_hub_download(REPO, 'tokenizer.json'))
+    return model.to(device).eval(), Tokenizer.from_file(find('tokenizer.json'))

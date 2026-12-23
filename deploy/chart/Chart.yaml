@@ -1,0 +1,4 @@
+apiVersion: v2
+name: llm-serve
+description: The server, Prometheus (collects the numbers) and Grafana (draws them)
+version: 0.1.0

@@ -447,3 +447,23 @@ shares memory in small blocks instead. Checkpoint 6 shows what that is worth.
   steps take, in the format Prometheus reads.
 - **Check** (`checks/check_metrics.py`): 100 people at once, one too long request and one person hanging up. Every counter matches what the clients
   saw (19 answered, 84 refused, 1 too long, 1 gone, 3,020 prompt tokens, 2,850 of them remembered). `check_flood.py` passes, `check_api.py` 12/12.
+
+**Step 2, in a cluster** (`Dockerfile`, `deploy/`): the server in a container, Prometheus and Grafana, all in a one-machine Kubernetes cluster (k3d) on
+the Mac. It runs on the processor, about 10 tokens/s for one person: this checkpoint is about recovering, not speed.
+
+**The first failure was not planned.** 100 people at once made the server use more memory than allowed (3.5 GB). Kubernetes killed it and started a
+new one. It was no leak: memory levelled off at 4.0 GB. The last step of the model, `x @ table.T`, copied the whole word table (0.6 GB) for every
+token on a CPU. Written the other way round, `(table @ x.T).T`, the peak is 3.4 GB, and that step is 1.7 to 3.7 times faster on the CPU. Answers unchanged: `check_model.py`
+72/72 on CPU and GPU, `check_batch.py` on the GPU 19/21 as before.
+
+**A mistake that touched something else:** I restarted Colima to change a setting. Another project had containers running in it, and they were stopped
+too. Now `deploy/down.sh` only stops our own cluster.
+
+**Step 3, break it on purpose** (`bench/failures.py`): one visitor per second for 220 seconds, and four failures. **Predictions, written before running:**
+
+| Failure | The dashboard says | After | All well again after |
+|---|---|---|---|
+| Crash (the program is killed) | Server down | 2 s | 10 s |
+| Hang (the web server answers, the model does not) | Model stuck, then Server down | 6 s | 40 s |
+| Flood (20 extra people per second for 15 s) | Too many people | 3 s | 20 s |
+| Bad release (a version that cannot start) | nothing: the old version keeps working | - | no visitor notices |

@@ -30,10 +30,12 @@ parser.add_argument('--line', type=int, default=8, help='most people waiting; an
 parser.add_argument('--prefix', type=int, default=4096, help='tokens of already read text to remember (112 KB each); 0 = none')
 parser.add_argument('--piece', type=int, default=512, help='read at most this many prompt tokens between two steps; 0 = no limit')
 parser.add_argument('--cells', type=int, default=16384, help='memory for conversations, in tokens; 16384 = 1.9 GB (twice that on a CPU)')
+parser.add_argument('--stuck', type=int, default=60, help='seconds without progress, with work to do, before /health fails')
+parser.add_argument('--breakable', action='store_true', help='for failure tests: POST /break makes the model hang forever')
 parser.add_argument('--host', default='127.0.0.1', help='127.0.0.1 = only this computer can connect')
 args = parser.parse_args()
+STARTED = time.time()
 MAX_LEN = min(4096, args.cells)  # prompt + answer, in tokens
-STUCK = 60  # seconds: with work to do and no progress for this long, /health says so
 model, tok = load()
 engine = Engine(model, args.seats, args.cells, prefix_cells=args.prefix)
 EOS = tok.token_to_id('<|im_end|>')
@@ -262,12 +264,16 @@ async def models():
     return {'object': 'list', 'data': [{'id': REPO, 'object': 'model', 'created': 0, 'owned_by': 'llm-serve'}]}
 
 
+def quiet():
+    """Seconds since the scheduler got something done, 0 when there is nothing to do."""
+    return time.perf_counter() - progress['last'] if progress['busy'] else 0.0
+
+
 @app.get('/health')
 async def health():
     """Kubernetes restarts the server when this fails. Busy is fine; busy without getting anywhere is not."""
-    stuck = time.perf_counter() - progress['last'] if progress['busy'] else 0
-    if stuck > STUCK:
-        raise HTTPException(500, f'no progress for {stuck:.0f} s')
+    if quiet() > args.stuck:
+        raise HTTPException(500, f'no progress for {quiet():.0f} s')
     return {'status': 'ok'}
 
 
@@ -275,7 +281,14 @@ async def health():
 async def numbers():
     return PlainTextResponse(metrics.text(
         people_seated=engine.n, people_waiting=sum(not j.done for j in waiting),
-        cells_reserved=sum(engine.need), cells_total=args.cells, prefix_cells_used=sum(len(e[0]) for e in engine.prefixes.entries)))
+        seconds_without_progress=quiet(), started_seconds=STARTED, cells_reserved=sum(engine.need), cells_total=args.cells, prefix_cells_used=sum(len(e[0]) for e in engine.prefixes.entries)))
+
+
+if args.breakable:
+    @app.post('/break')
+    async def hang():
+        gpu.submit(time.sleep, 10 ** 6)  # the web server stays up, but the model never answers again
+        return {'status': 'the model now hangs'}
 
 
 if __name__ == '__main__':

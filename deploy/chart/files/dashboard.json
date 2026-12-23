@@ -1,0 +1,400 @@
+{
+ "title": "llm-serve",
+ "uid": "llm-serve",
+ "refresh": "1s",
+ "time": {
+  "from": "now-3m",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "schemaVersion": 41,
+ "panels": [
+  {
+   "title": "What is wrong?",
+   "type": "state-timeline",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 8
+   },
+   "options": {
+    "showValue": "never",
+    "mergeValues": true,
+    "rowHeight": 0.8,
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(ALERTS{alertname=\"Server down\", alertstate=\"firing\"}) or vector(0)",
+     "legendFormat": "Server down"
+    },
+    {
+     "refId": "B",
+     "expr": "max(ALERTS{alertname=\"Model stuck\", alertstate=\"firing\"}) or vector(0)",
+     "legendFormat": "Model stuck"
+    },
+    {
+     "refId": "C",
+     "expr": "max(ALERTS{alertname=\"Too many people\", alertstate=\"firing\"}) or vector(0)",
+     "legendFormat": "Too many people"
+    },
+    {
+     "refId": "D",
+     "expr": "max(ALERTS{alertname=\"Broken answers\", alertstate=\"firing\"}) or vector(0)",
+     "legendFormat": "Broken answers"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "fillOpacity": 100,
+      "lineWidth": 0
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#00e676",
+        "value": null
+       },
+       {
+        "color": "#ff1744",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "id": 1
+  },
+  {
+   "title": "Requests per second",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(llm_requests_total{result=~\"stop|length\"}[10s]))",
+     "legendFormat": "answered"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(rate(llm_requests_total{result=\"refused\"}[10s]))",
+     "legendFormat": "told to try again"
+    },
+    {
+     "refId": "C",
+     "expr": "sum(rate(llm_requests_total{result=\"gone\"}[10s]))",
+     "legendFormat": "gave up"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 3,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "answered"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00e676"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "told to try again"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff1744"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gave up"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff9100"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "id": 2
+  },
+  {
+   "title": "Wait for the first words",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(llm_first_token_seconds_bucket[10s])))",
+     "legendFormat": "typical"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(llm_first_token_seconds_bucket[10s])))",
+     "legendFormat": "slowest 5%"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "lineWidth": 3,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "typical"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffe600"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "slowest 5%"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff1744"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "id": 3
+  },
+  {
+   "title": "People",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(llm_people_seated)",
+     "legendFormat": "being answered"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(llm_people_waiting)",
+     "legendFormat": "waiting in line"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 3,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "being answered"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffe600"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "waiting in line"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ff1744"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "id": 4
+  },
+  {
+   "title": "Tokens per second",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 12,
+    "h": 8
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(llm_output_tokens_total[5s]))",
+     "legendFormat": "written"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "custom": {
+      "lineWidth": 3,
+      "fillOpacity": 12,
+      "showPoints": "never"
+     },
+     "min": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "written"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#ffe600"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "id": 5
+  }
+ ]
+}

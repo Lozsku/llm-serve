@@ -1,0 +1,8 @@
+# What is wrong? One rule per kind of trouble, so the dashboard can name it.
+groups:
+  - name: llm
+    rules:
+      - {alert: Server down, expr: 'absent(up{job="llm"} == 1)'}
+      - {alert: Model stuck, expr: 'max(llm_seconds_without_progress) > 5'}
+      - {alert: Too many people, expr: 'sum(rate(llm_requests_total{result="refused"}[5s])) > 0'}
+      - {alert: Broken answers, expr: 'sum(rate(llm_requests_total{result="error"}[5s])) > 0'}

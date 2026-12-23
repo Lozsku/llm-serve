@@ -29,7 +29,7 @@ async def main():
         flood = await asyncio.gather(*(client.post(f'{URL}/v1/completions', json=body) for _ in range(100)))
         await client.post(f'{URL}/v1/completions', json={**body, 'max_tokens': 100000})
         try:
-            await client.post(f'{URL}/v1/completions', json={**body, 'max_tokens': 2000}, timeout=0.3)
+            await client.post(f'{URL}/v1/completions', json={**body, 'max_tokens': 1500}, timeout=0.3)
         except httpx.TimeoutException:
             pass
         await asyncio.sleep(1)

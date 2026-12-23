@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: llm-serve}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: llm-serve}}
+  strategy: {rollingUpdate: {maxSurge: 1, maxUnavailable: 0}}  # the old version keeps serving until the new one is ready
+  template:
+    metadata: {labels: {app: llm-serve}, annotations: {image: {{ .Values.imageId | quote }}}}  # new image, new pod
+    spec:
+      shareProcessNamespace: true  # lets the failure tests kill or freeze the server from inside
+      terminationGracePeriodSeconds: 5
+      automountServiceAccountToken: false
+      containers:
+        - name: server
+          image: {{ .Values.image }}
+          imagePullPolicy: Never  # built on this machine, copied in by up.sh
+          args: {{ toJson .Values.args }}
+          ports: [{containerPort: 8000}]
+          startupProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 1, failureThreshold: 120}
+          readinessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 2, timeoutSeconds: 2, failureThreshold: 2}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, periodSeconds: 3, timeoutSeconds: 3, failureThreshold: 3}
+          resources: {requests: {memory: 512Mi}, limits: {memory: {{ .Values.memory }}}}
+          securityContext: {runAsNonRoot: true, runAsUser: 1000, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: model, mountPath: /model, readOnly: true}]
+      volumes: [{name: model, hostPath: {path: /model, type: Directory}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: llm-serve}
+spec:
+  type: NodePort
+  selector: {app: llm-serve}
+  ports: [{port: 8000, nodePort: 30080}]
+---
+apiVersion: v1
+kind: Service  # for Prometheus: also finds a server that is not ready, because that is when the numbers matter most
+metadata: {name: llm-serve-pods}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: llm-serve}
+  ports: [{port: 8000}]

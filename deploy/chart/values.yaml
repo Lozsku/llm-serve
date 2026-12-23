@@ -1,0 +1,7 @@
+# Settings for `helm upgrade`. Small, because the cluster runs on a laptop's processor, not on a GPU.
+image: llm-serve:7
+imageId: ''  # filled in by up.sh
+args: [--cells, "2048", --prefix, "512", --seats, "8", --line, "8", --stuck, "15", --breakable]
+memory: 3840Mi   # measured: 2.8 GB after starting, 3.4 GB at most under a flood
+prometheus: prom/prometheus:v3.17.0
+grafana: grafana/grafana:13.4.1
