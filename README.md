@@ -36,6 +36,7 @@ The first start downloads Qwen3-0.6B (about 1.5 GB).
 | [`metrics.py`](metrics.py) | Live numbers for dashboards |
 | [`checks/`](checks) | Is it correct? Against Hugging Face's model and OpenAI's client |
 | [`bench/`](bench) | How fast is it? Load test, workload, cost tests |
+| [`kaggle/`](kaggle) | One notebook: this server against vLLM on a Kaggle GPU |
 | [`deploy/`](deploy) | Run it as a service: cluster, dashboard, alerts |
 | [`experiments/`](experiments) | Raw results, one folder per run |
 | [`JOURNAL.md`](JOURNAL.md) | Every experiment: prediction, result, lesson |

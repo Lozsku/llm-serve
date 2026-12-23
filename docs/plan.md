@@ -64,7 +64,7 @@ prompts, so it is only an optional extra at the end.
     driver is older, vLLM 0.32.0 is the last release with CUDA 12.9 builds.
   - Our PyTorch 2.16 is built for CUDA 13.2, so on Kaggle llm-serve runs on 2.14.0 as well: the same PyTorch for both servers.
   - vLLM settings for an equal comparison (names checked in the 0.35.0 source): `--dtype half --max-model-len 4096 --max-num-seqs 32
-    --kv-cache-memory-bytes 1879048192`. Then a run with its defaults, and one with `--enforce-eager` to see what its compiled GPU code is worth.
+    --kv-cache-memory-bytes 2348810240` (our 16,384 cells for conversations plus 4,096 for remembered text). Then a run with its defaults, and one with `--enforce-eager` to see what its compiled GPU code is worth.
   - Give each run's prompts a different start, or vLLM's prefix cache remembers them from the run before.
   - Optional: 1-2 hours on a rented RTX 4090 for faster headline numbers (under $2). Ask before spending.
 - k3d on a Mac can't use the Mac's GPU, so checkpoint 7 tests operations on CPU, not speed.

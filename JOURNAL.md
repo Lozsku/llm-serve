@@ -510,3 +510,37 @@ too. Now `deploy/down.sh` only stops our own cluster.
 times are examples, not averages. "Broken answers" was never set off. The Mac was also in use for other work, which can stretch the times by seconds.
 
 **Checkpoint 7 done.** Next: checkpoint 6 on Kaggle.
+
+## Checkpoint 6: Against vLLM (notebook built 2026-12-23, not run yet)
+
+**Question:** on the same GPU, how close does this small server get to vLLM, and where does the difference come from?
+
+**The notebook** (`kaggle/llm-serve-vs-vllm.ipynb`, written by `kaggle/build.py` from the files in this folder) checks the GPU, installs both servers
+in separate environments with the same PyTorch, checks our answers against Hugging Face's, runs the race (`bench/compare.py`) and packs the results.
+
+**Four servers, one at a time, each twice, the second time in the opposite order:**
+
+| Name | What |
+|---|---|
+| ours | 32 seats, 16,384 cells for conversations, 4,096 for remembered text |
+| vllm-equal | the same total memory (2.3 GB) and at most 32 people at once |
+| vllm-eager | the same, without its recorded GPU programs (CUDA graphs) |
+| vllm-default | as people really use it: most of the GPU's memory |
+
+**Five tests for each:** one person alone, mixed requests at 4/s, 192 at once, shared instructions at 4/s, 64 of those at once. How busy the GPU is gets
+recorded too: a GPU that waits for our Python would explain part of the gap.
+
+**Kept fair:** the same 16-bit numbers, always the most likely token, every run's prompts start differently so nothing is remembered from the run before.
+
+**Rehearsed on the Mac** with the files taken out of the notebook and a second copy of our server playing vLLM: everything runs, and a server that cannot
+start is reported and skipped. vLLM itself can only be tested on Kaggle.
+
+**Predictions, written before the first run on Kaggle** (tokens per second):
+
+| Test | ours | vllm-equal | vllm-eager | vllm-default |
+|---|---|---|---|---|
+| One person alone | 45 | 120 | 60 | 120 |
+| 192 at once | 500 | 1,800 | 1,400 | 2,500 |
+| 64 at once, shared instructions | 300 | 1,500 | 1,200 | 1,800 |
+
+At 4/s both should keep up, with first words in under 0.1 s. I expect about a quarter to a third of vLLM's speed when it is full.
