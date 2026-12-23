@@ -436,3 +436,14 @@ server is (4.05 s). Recorded again with 512.
 shares memory in small blocks instead. Checkpoint 6 shows what that is worth.
 
 **Checkpoint 5 done.** With the new default, `check_flood.py` passes and `check_api.py` 12/12. Next: checkpoint 6, against vLLM on a Kaggle GPU.
+
+## Checkpoint 7: Running it like a real service (started 2026-12-23, before checkpoint 6)
+
+**Question:** when something breaks, can the dashboards show what broke, and does the service recover by itself?
+
+**Step 1, the server tells how it is doing** (`metrics.py`, about 50 lines, no new dependency):
+- `GET /health`: fine when idle or busy, not fine when there is work and nothing has moved for 60 seconds.
+- `GET /metrics`: requests by result, tokens, tokens remembered, people seated and waiting, memory reserved, and how long first words, answers and
+  steps take, in the format Prometheus reads.
+- **Check** (`checks/check_metrics.py`): 100 people at once, one too long request and one person hanging up. Every counter matches what the clients
+  saw (19 answered, 84 refused, 1 too long, 1 gone, 3,020 prompt tokens, 2,850 of them remembered). `check_flood.py` passes, `check_api.py` 12/12.

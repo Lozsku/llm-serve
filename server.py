@@ -1,8 +1,9 @@
 """
-Checkpoint 5: never read the same text twice, and never make everyone wait while a long prompt is read.
+Checkpoint 7: ready to be run and watched like a real service (GET /health and GET /metrics).
 
     uv run server.py                         # point any OpenAI client at http://127.0.0.1:8000/v1
     uv run server.py --prefix 0 --piece 0    # as in checkpoint 4: read every prompt from the start, in one go
+    uv run server.py --host 0.0.0.0          # in a container: accept visitors from outside it
 """
 import argparse
 import asyncio
@@ -16,9 +17,10 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from tokenizers.decoders import DecodeStream
+import metrics
 from engine import Engine
 from model import REPO, load
 
@@ -27,10 +29,13 @@ parser.add_argument('--seats', type=int, default=32, help='most conversations at
 parser.add_argument('--line', type=int, default=8, help='most people waiting; anyone after that is told to try again')
 parser.add_argument('--prefix', type=int, default=4096, help='tokens of already read text to remember (112 KB each); 0 = none')
 parser.add_argument('--piece', type=int, default=512, help='read at most this many prompt tokens between two steps; 0 = no limit')
+parser.add_argument('--cells', type=int, default=16384, help='memory for conversations, in tokens; 16384 = 1.9 GB (twice that on a CPU)')
+parser.add_argument('--host', default='127.0.0.1', help='127.0.0.1 = only this computer can connect')
 args = parser.parse_args()
-MAX_LEN = 4096  # prompt + answer, in tokens
+MAX_LEN = min(4096, args.cells)  # prompt + answer, in tokens
+STUCK = 60  # seconds: with work to do and no progress for this long, /health says so
 model, tok = load()
-engine = Engine(model, args.seats, cells=16384, prefix_cells=args.prefix)  # 1.9 GB of KV cache, plus up to 0.5 GB
+engine = Engine(model, args.seats, args.cells, prefix_cells=args.prefix)
 EOS = tok.token_to_id('<|im_end|>')
 gpu = ThreadPoolExecutor(1)  # only this thread touches the model, so two steps can never overlap
 
@@ -45,6 +50,7 @@ class Job:
     out: asyncio.Queue = field(default_factory=asyncio.Queue)  # token ids, then a finish reason ('stop', 'length' or 'error')
     n: int = 0
     done: bool = False
+    came: float = field(default_factory=time.perf_counter)
 
     def finish(self, reason):
         self.done = True
@@ -52,6 +58,7 @@ class Job:
 
 
 waiting, arrived = deque(), asyncio.Event()
+progress = {'busy': False, 'last': 0.0}  # is there work, and when did the scheduler last get something done?
 
 
 def deliver(job, t):
@@ -60,6 +67,9 @@ def deliver(job, t):
         return
     if t == EOS and not job.ignore_eos:
         return job.finish('stop')
+    if job.n == 0:
+        metrics.observe('first_token_seconds', time.perf_counter() - job.came)
+    metrics.add('output_tokens_total')
     job.n += 1
     job.out.put_nowait(t)
     if job.n == job.max_tokens:
@@ -74,6 +84,7 @@ async def scheduler():
 
     while True:
         try:
+            progress.update(busy=True, last=time.perf_counter())
             # 1. leave: finished answers, and people who hung up, free their seats
             for seat in reversed(range(len(seated))):
                 if seated[seat].done:
@@ -96,6 +107,8 @@ async def scheduler():
                                   'prompt_tokens': 0, 'known_tokens': 0}
                     known = await on_gpu(engine.start, reading.ids, reading.max_tokens, reading.temperature)
                     log['prompt_tokens'], log['known_tokens'] = log['prompt_tokens'] + len(reading.ids), log['known_tokens'] + known
+                    metrics.add('prompt_tokens_total', len(reading.ids))
+                    metrics.add('remembered_tokens_total', known)
                 left = len(reading.ids) - engine.reading['done']
                 token = await on_gpu(engine.read, min(budget, left))
                 budget -= left
@@ -113,12 +126,16 @@ async def scheduler():
                     log = None
                 arrived.clear()
                 if not waiting:
+                    progress['busy'] = False
                     await arrived.wait()
                 continue
             # 3. step: one more token for everyone
             if not all(j.done for j in seated):
                 log['steps'], log['tokens'] = log['steps'] + 1, log['tokens'] + len(seated)
-                for job, t in zip(seated, await on_gpu(engine.step)):
+                start = time.perf_counter()
+                tokens = await on_gpu(engine.step)
+                metrics.observe('step_seconds', time.perf_counter() - start)
+                for job, t in zip(seated, tokens):
                     deliver(job, t)
         except Exception:  # one bad request must not stop the server
             traceback.print_exc()
@@ -171,7 +188,7 @@ def chat_prompt(messages):
 
 async def pieces(job):
     """Yield (text, tokens so far, finish reason) as the model writes. Text can be '' when a character needs more tokens."""
-    decoder, n = DecodeStream(skip_special_tokens=True), 0
+    decoder, n, t = DecodeStream(skip_special_tokens=True), 0, None
     try:
         while isinstance(t := await job.out.get(), int):
             n += 1
@@ -179,6 +196,8 @@ async def pieces(job):
         yield '', n, t
     finally:
         job.done = True  # finished, or they hung up
+        metrics.add(f'requests_total{{result="{t if isinstance(t, str) else "gone"}"}}')
+        metrics.observe('request_seconds', time.perf_counter() - job.came)
 
 
 async def watch(request, job):
@@ -191,8 +210,10 @@ async def watch(request, job):
 async def respond(prompt, r, chat, request):
     ids = tok.encode(prompt).ids
     if len(ids) + r.max_tokens > MAX_LEN:
+        metrics.add('requests_total{result="too_long"}')
         raise HTTPException(400, f'{len(ids)} prompt tokens + {r.max_tokens} max_tokens is over the limit of {MAX_LEN}')
     if sum(not j.done for j in waiting) >= args.line:  # better a quick no than a wait nobody will sit through
+        metrics.add('requests_total{result="refused"}')
         raise HTTPException(503, 'the server is busy, please try again', headers={'Retry-After': '2'})
     job = Job(ids, r.max_tokens, r.temperature, r.ignore_eos)
     waiting.append(job)
@@ -241,5 +262,21 @@ async def models():
     return {'object': 'list', 'data': [{'id': REPO, 'object': 'model', 'created': 0, 'owned_by': 'llm-serve'}]}
 
 
+@app.get('/health')
+async def health():
+    """Kubernetes restarts the server when this fails. Busy is fine; busy without getting anywhere is not."""
+    stuck = time.perf_counter() - progress['last'] if progress['busy'] else 0
+    if stuck > STUCK:
+        raise HTTPException(500, f'no progress for {stuck:.0f} s')
+    return {'status': 'ok'}
+
+
+@app.get('/metrics')
+async def numbers():
+    return PlainTextResponse(metrics.text(
+        people_seated=engine.n, people_waiting=sum(not j.done for j in waiting),
+        cells_reserved=sum(engine.need), cells_total=args.cells, prefix_cells_used=sum(len(e[0]) for e in engine.prefixes.entries)))
+
+
 if __name__ == '__main__':
-    uvicorn.run(app, host='127.0.0.1', port=8000, log_level='warning')
+    uvicorn.run(app, host=args.host, port=8000, log_level='warning')

@@ -32,6 +32,7 @@ The first start downloads Qwen3-0.6B (about 1.5 GB).
 | [`model.py`](model.py) | Qwen3 in plain PyTorch, and generation. **Start here** |
 | [`engine.py`](engine.py) | The table: seats, and one more token for everyone per step. **Then here** |
 | [`server.py`](server.py) | The API, and who sits down when. **Then here** |
+| [`metrics.py`](metrics.py) | Live numbers for dashboards |
 | [`checks/`](checks) | Is it correct? Against Hugging Face's model and OpenAI's client |
 | [`bench/`](bench) | How fast is it? Load test, workload, cost tests |
 | [`experiments/`](experiments) | Raw results, one folder per run |

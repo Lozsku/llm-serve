@@ -27,6 +27,8 @@
 | 7 | Docker, Helm, Prometheus, Grafana, injected failures | Can the dashboards show what broke? | Mac (CPU container) |
 | 8 | Demo, write-up, resume bullets; look for a useful vLLM or SGLang PR | | Mac |
 
+**Order:** 7 before 6, decided on 2026-12-23. The Kaggle comparison comes last; nothing in 7 depends on it.
+
 ## Rules
 
 - **Correctness first:** greedy output of a batched request is compared with the same request run alone. Tiny numeric
@@ -57,6 +59,12 @@ prompts, so it is only an optional extra at the end.
 - Checkpoint 6 runs in a free Kaggle notebook (commonly about 30 GPU-hours a week; planned use 5-10). Server, vLLM and
   load test share the notebook and talk over localhost. Colab is the backup.
   - Pick the T4, not the P100: vLLM needs compute capability 7.5+. Use one of the two T4s, and fp16 for both servers.
-  - Check the CUDA driver first: vLLM releases after 0.32.0 need a CUDA 13 driver, so an older version may have to be pinned.
+  - Check the CUDA driver first (`nvidia-smi`). Looked up on 2026-12-23: recent T4 sessions report driver 580 with CUDA 13.0 (reports
+    by users, not Kaggle's own documentation). vLLM 0.35.0 uses PyTorch 2.14.0, whose standard Linux build is for CUDA 13.0, so it should fit. If the
+    driver is older, vLLM 0.32.0 is the last release with CUDA 12.9 builds.
+  - Our PyTorch 2.16 is built for CUDA 13.2, so on Kaggle llm-serve runs on 2.14.0 as well: the same PyTorch for both servers.
+  - vLLM settings for an equal comparison (names checked in the 0.35.0 source): `--dtype half --max-model-len 4096 --max-num-seqs 32
+    --kv-cache-memory-bytes 1879048192`. Then a run with its defaults, and one with `--enforce-eager` to see what its compiled GPU code is worth.
+  - Give each run's prompts a different start, or vLLM's prefix cache remembers them from the run before.
   - Optional: 1-2 hours on a rented RTX 4090 for faster headline numbers (under $2). Ask before spending.
 - k3d on a Mac can't use the Mac's GPU, so checkpoint 7 tests operations on CPU, not speed.

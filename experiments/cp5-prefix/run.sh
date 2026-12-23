@@ -1,6 +1,6 @@
 #!/bin/bash
-# Checkpoint 5: remembering and reading in pieces, each on its own and together. One run at a time, a fresh server for each, about 8 minutes.
-cd "$(dirname "$0")/.." || exit 1
+# Checkpoint 5 measurements, kept as a record. The code was commit b62a67a; run from the project root as experiments/cp5-prefix/run.sh.
+cd "$(dirname "$0")/../.." || exit 1
 run() {  # name, prefix store, piece, requests per second, workload, repeat
   out=experiments/cp5-prefix/$5-$1-rate$4-rep$6
   mkdir -p "$out"

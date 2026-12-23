@@ -117,10 +117,13 @@ class Qwen3(nn.Module):
         return self.norm(x[:, -1]) @ self.embed_tokens.weight.T  # input and output share one embedding table
 
 
-def load(device=None, dtype=torch.float16):
+def load(device=None, dtype=None):
     device = device or ('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')
+    dtype = dtype or (torch.float32 if device == 'cpu' else torch.float16)
     if device == 'mps':
         torch.mps.set_per_process_memory_fraction(MEMORY_LIMIT_GB * 1e9 / torch.mps.recommended_max_memory())
+    if device == 'cuda':
+        torch.cuda.set_per_process_memory_fraction(MEMORY_LIMIT_GB * 1e9 / torch.cuda.get_device_properties(0).total_memory)
     config = json.load(open(hf_hub_download(REPO, 'config.json')))
     with torch.device('meta'):
         model = Qwen3(config)
