@@ -115,13 +115,16 @@ def load(device=None, dtype=torch.float16):
 
 
 @torch.inference_mode()
-def generate(model, ids, max_tokens):
-    """Greedy generation for one prompt (a list of token ids), yielding one token id at a time."""
+def generate(model, ids, max_tokens, temperature=0.0):
+    """Answer one prompt (a list of token ids), yielding one token id at a time. Temperature 0 is greedy."""
     device = model.embed_tokens.weight.device
     cache = model.new_cache(1, len(ids) + max_tokens)
     x, pos = torch.tensor([ids], device=device), 0
     for _ in range(max_tokens):
         logits = model(x, cache, pos)
         pos += x.shape[1]
-        x = logits.argmax(-1, keepdim=True)
+        if temperature == 0:
+            x = logits.argmax(-1, keepdim=True)
+        else:
+            x = torch.multinomial(torch.softmax(logits.float() / temperature, -1), 1)
         yield x.item()  # .item() waits for the GPU, so timings taken here are real

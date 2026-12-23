@@ -13,7 +13,7 @@ import time
 import httpx
 import numpy as np
 
-URL = 'http://127.0.0.1:8000/generate'
+URL = 'http://127.0.0.1:8000/v1/completions'
 N = 24  # requests per run
 TOPICS = ['a lighthouse', 'the ocean', 'a lost key', 'volcanoes', 'a small robot', 'the moon', 'bread', 'an old train']
 
@@ -31,31 +31,43 @@ def make():
     json.dump(requests, open('workload.json', 'w'), indent=1)
 
 
+async def ask(client, prompt, max_tokens):
+    """One streamed request, timed from the user's side: (seconds to the first text, seconds in total, output tokens)."""
+    start, first, tokens = time.perf_counter(), None, 0
+    body = {'prompt': prompt, 'max_tokens': max_tokens, 'ignore_eos': True, 'stream': True,
+            'stream_options': {'include_usage': True}}
+    async with client.stream('POST', URL, json=body) as response:
+        response.raise_for_status()
+        async for line in response.aiter_lines():
+            if line.startswith('data: {'):
+                first = first or time.perf_counter() - start
+                tokens = (json.loads(line[6:]).get('usage') or {}).get('completion_tokens', tokens)
+    assert tokens == max_tokens, 'the answer was cut short'
+    return first, time.perf_counter() - start, tokens
+
+
 async def send(client, r, start, rate):
     await asyncio.sleep(max(0, r['arrival'] / rate - (time.perf_counter() - start)))
-    sent = time.perf_counter()
-    response = await client.post(URL, json={'prompt': r['prompt'], 'max_tokens': r['max_tokens'], 'ignore_eos': True})
-    response.raise_for_status()
-    out = response.json()
-    return {'sent_s': sent - start, 'latency_s': time.perf_counter() - sent, **out}
+    sent = time.perf_counter() - start
+    first, latency, tokens = await ask(client, r['prompt'], r['max_tokens'])
+    return {'sent_s': sent, 'first_token_s': first, 'latency_s': latency, 'output_tokens': tokens}
 
 
 async def run(folder, rate):
     requests = json.load(open('workload.json'))
-    async with httpx.AsyncClient(timeout=600) as client:
+    limits = httpx.Limits(max_connections=None)
+    async with httpx.AsyncClient(timeout=600, limits=limits) as client:
         for r in requests[:3]:  # warm up: the GPU compiles its kernels on the first calls
-            await client.post(URL, json={'prompt': r['prompt'], 'max_tokens': 16, 'ignore_eos': True})
+            await ask(client, r['prompt'], 16)
         start = time.perf_counter()
         results = await asyncio.gather(*(send(client, r, start, rate) for r in requests))
         total = time.perf_counter() - start
     latency = np.array([r['latency_s'] for r in results])
-    first = np.array([r['queue_s'] + r['first_token_s'] for r in results])  # when the first token existed
-    tokens, busy = sum(r['output_tokens'] for r in results), sum(r['generate_s'] for r in results)
-    summary = {'rate': rate, 'requests': len(results), 'total_s': total, 'output_tok_s': tokens / total,
-               'busy_tok_s': tokens / busy, 'busy_share': busy / total,
-               'latency_p50': np.percentile(latency, 50), 'latency_p99': np.percentile(latency, 99),
-               'first_token_p50': np.percentile(first, 50), 'first_token_p99': np.percentile(first, 99),
-               'queue_p50': np.percentile([r['queue_s'] for r in results], 50)}
+    first = np.array([r['first_token_s'] for r in results])
+    summary = {'rate': rate, 'requests': len(results), 'total_s': total,
+               'output_tok_s': sum(r['output_tokens'] for r in results) / total,
+               'latency_p50': np.median(latency), 'latency_max': latency.max(),
+               'first_token_p50': np.median(first), 'first_token_max': first.max()}
     os.makedirs(folder, exist_ok=True)
     json.dump({'summary': summary, 'requests': results}, open(f'{folder}/results.json', 'w'), indent=1)
     print(folder, ' '.join(f'{k}={v:.3g}' for k, v in summary.items()))

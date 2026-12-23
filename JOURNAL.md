@@ -66,3 +66,23 @@ The running server's own API page:
 ![The API page](docs/media/cp0-api-page.png)
 
 **Checkpoint 0 done.** Next: checkpoint 1, streaming in OpenAI's format.
+
+## Checkpoint 1: Streaming, in OpenAI's format (2026-12-23)
+
+**Question:** what does the API layer cost, and what does streaming change for the person waiting?
+
+**What was built:** `/v1/completions`, `/v1/chat/completions` and `/v1/models`. Answers can stream as they are written. Still one
+request at a time, so any difference comes from the API. The model now runs on one dedicated thread, so two steps can never
+overlap, even when someone hangs up mid-answer.
+
+**Checks before measuring** (`check_api.py`, using OpenAI's official Python client): 11 of 11 pass.
+- The chat format is exactly Qwen's official one; streamed text is identical to the unstreamed text.
+- Emoji, Hindi and Chinese survive streaming. One emoji can be several tokens, so half a character must be held back.
+- Prompts that are too long or empty are refused; hanging up mid-answer frees the server at once.
+
+**Predictions, written before running:**
+- **API cost** (`api_cost.py`, one 128-token answer, 12 times each way): calling the model directly takes about 1.4 s. The API adds
+  about 0.2 ms per token, so about 2%, streamed or not. First text about 3 ms later than direct.
+- **Quiet (0.5/s):** first text after about 0.08 s instead of a full answer after 1.1 s. Same throughput as checkpoint 0.
+- **Overloaded (2/s):** throughput unchanged within the 5% noise. Streaming barely helps: first text still takes about 6 s,
+  because the wait is the line, not the writing.
