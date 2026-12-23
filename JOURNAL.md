@@ -22,3 +22,47 @@ arrivals. The same requests are replayed at 0.5, 1 and 2 requests per second, 3 
 - **2/s:** overloaded, so the line keeps growing. Median about 6 s, slowest about 11 s, 80 tokens/s.
 - **Noise:** throughput within 3% between repeats; latency within 10%, worst near the limit.
 - Under overload, most of the wait is standing in line, not generating.
+
+**At a glance:** 2 requests per second is more than this server can handle, so people mostly wait in line.
+
+![Each bar is one request: grey is waiting, amber is being served](docs/media/cp0-timeline.png)
+
+![Average time per request at each load](docs/media/cp0-latency.png)
+
+**Results** (average of 3 repeats; range in brackets; raw data in `experiments/cp0-naive/`, code `bf47ca6`):
+
+| Load | Output tokens/s | Median latency | Slowest request | GPU busy | Share of latency spent in line |
+|---|---|---|---|---|---|
+| 0.5/s | 37.2 (37.1-37.2) | 1.14 s (1.13-1.16) | 2.3 s | 47% | 19% |
+| 1/s | 71.5 (71.4-71.5) | 2.24 s (2.12-2.38) | 4.0 s | 88% | 61% |
+| 2/s | **80.7** (79.5-82.3) | **6.5 s** (6.3-6.7) | 9.5 s | 100% | **86%** |
+
+**Predictions:**
+
+| Prediction | Result | Right? |
+|---|---|---|
+| 38 / 72 / 80 tokens/s | 37.2 / 71.5 / 80.7 | Yes |
+| Median latency 1 / 3 / 6 s | 1.1 / 2.2 / 6.5 s | Mostly: 1/s was better than expected |
+| Slowest 3 / 6 / 11 s | 2.3 / 4.0 / 9.5 s | No: too pessimistic every time |
+| Throughput noise within 3% | Up to 3.4% (at 2/s) | Just missed |
+| Latency noise within 10%, worst near the limit | 2% / 12% / 7% | Half: worst near the limit, but 12% |
+
+**What I learned:**
+- **The ceiling is about 81 tokens/s, however many people ask.** One request at a time means one token at a time.
+- **Serving takes about 0.8 s at every load. Only the line grows.** So the fix is not a faster model, it's serving several
+  requests together (checkpoints 2 and 3).
+- **Near the limit, small timing changes become big waits.** That is why 1/s has the noisiest latency.
+- **Noise floor:** from now on a difference counts only above about 5% for throughput and 15% for median latency.
+
+**Limits of this test:** 24 requests is too few for a real 99th percentile (it is almost the slowest request), so
+this checkpoint reports the slowest instead. Later comparisons need more requests. At 2/s the wait also depends on how long the test
+lasts: a longer overload would mean a longer line.
+
+**A version clash, solved by isolation:** the newest `tokenizers` (1.0.0) made the installer pick `transformers` 2.3.0,
+years too old to know Qwen3. Pinned `tokenizers` to 0.23. Everything lives in this project's `.venv`.
+
+The running server's own API page:
+
+![The API page](docs/media/cp0-api-page.png)
+
+**Checkpoint 0 done.** Next: checkpoint 1, streaming in OpenAI's format.

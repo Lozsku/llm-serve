@@ -1,0 +1,257 @@
+{
+ "summary": {
+  "rate": 2.0,
+  "requests": 24,
+  "total_s": 19.45280008399277,
+  "output_tok_s": 82.25036977152716,
+  "busy_tok_s": 82.63647418396631,
+  "busy_share": 0.9953276756268716,
+  "latency_p50": 6.289022458498948,
+  "latency_p99": 9.064932843173155,
+  "first_token_p50": 5.88727231300436,
+  "first_token_p99": 8.896997850004409,
+  "queue_p50": 5.834000063012354
+ },
+ "requests": [
+  {
+   "sent_s": 9.233399759978056e-05,
+   "latency_s": 1.666930958017474,
+   "queue_s": 1.2499804142862558e-06,
+   "text": "Okay, so I need to write a short story about a small robot. Let me start by recalling the notes provided. Each note connects the moon, bread, and other elements. The story should weave these connections together.\n\nFirst, the robot's name. Maybe something like \"Luna\"? Since the moon is mentioned in many notes. Luna is a common name for a robot. Let's go with that.\n\nThe robot is small, so maybe it's a lab robot. It's been working on a project related to the moon. The notes mention the moon, bread, volcanoes, ocean, lighthouse, etc. Let me think",
+   "prompt_tokens": 435,
+   "output_tokens": 128,
+   "first_token_s": 0.05634400001144968,
+   "generate_s": 1.6656920830137096
+  },
+  {
+   "sent_s": 1.0522057090129238,
+   "latency_s": 0.8578462909790687,
+   "queue_s": 0.613168832991505,
+   "text": "Answer:\n\nThe old train, once a bustling hub of life, now stands as",
+   "prompt_tokens": 429,
+   "output_tokens": 16,
+   "first_token_s": 0.055729999992763624,
+   "generate_s": 0.24261458299588412
+  },
+  {
+   "sent_s": 1.834479500015732,
+   "latency_s": 0.4324088339926675,
+   "queue_s": 0.07459162498707883,
+   "text": "**The Lighthouse Keeper's Tale**\n\nIn the quiet town of Eldenwood, nestled between rolling hills and a distant sea, the lighthouse stood as a",
+   "prompt_tokens": 34,
+   "output_tokens": 32,
+   "first_token_s": 0.0172262080013752,
+   "generate_s": 0.3564920419885311
+  },
+  {
+   "sent_s": 2.346831333998125,
+   "latency_s": 1.4654089999967255,
+   "queue_s": 2.167013008147478e-06,
+   "text": "**A short story about bread**\n**A short story about bread**\n**A short story about bread**\n**A short story about bread**\n**A short story about bread**\n**A short story about bread**\n**A short story about bread**\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A short story about bread**\n\n**A",
+   "prompt_tokens": 115,
+   "output_tokens": 128,
+   "first_token_s": 0.025709250010550022,
+   "generate_s": 1.4639392910175957
+  },
+  {
+   "sent_s": 2.906064292008523,
+   "latency_s": 1.0987906669906806,
+   "queue_s": 0.9051563749962952,
+   "text": "Answer:\n\n**A Short Story About Bread**\n\nIn the quiet town of Orl",
+   "prompt_tokens": 107,
+   "output_tokens": 16,
+   "first_token_s": 0.024772875010967255,
+   "generate_s": 0.19237541599432006
+  },
+  {
+   "sent_s": 3.035100000008242,
+   "latency_s": 2.4352234590041917,
+   "queue_s": 0.9684071250085253,
+   "text": "Answer:\n\n**A Small Robot's Journey**\n\nThe moon, once a silent observer, now hums with a soft hum as the small robot glides through the night. It's a quiet world, but one that holds secrets. The robot, named *Luna*, has always been curious, always searching for answers.\n\nOne day, it stumbles upon a forgotten map in the ocean. The map leads it to a place where the ocean meets the sea, a place where the ocean is not just water but a vast, ancient key. As Luna explores, it finds a lighthouse, its light casting long shadows across the waves. The",
+   "prompt_tokens": 111,
+   "output_tokens": 128,
+   "first_token_s": 0.024946332996478304,
+   "generate_s": 1.4651337079994846
+  },
+  {
+   "sent_s": 3.40420445901691,
+   "latency_s": 3.5276349999767262,
+   "queue_s": 2.0647809590154793,
+   "text": "Answer:\n\n**A Lost Key**\n\nThe key was lost, and the moment it was found, the world changed. It was a small, rusted key, its surface worn with time, but its purpose was clear. The key was lost in the woods, and the only way to find it was to follow the path that led to the lighthouse.\n\nThe lighthouse stood tall and proud, its beacon casting a golden glow across the night sky. The key, though old, was a symbol of hope. As the light faded, the key was found, and the person who found it was the one who had followed the lighthouse\u2019s",
+   "prompt_tokens": 109,
+   "output_tokens": 128,
+   "first_token_s": 0.024951624975074083,
+   "generate_s": 1.461082791996887
+  },
+  {
+   "sent_s": 3.409046709013637,
+   "latency_s": 4.368325999996159,
+   "queue_s": 3.5217258329794277,
+   "text": "**The Ocean's Whisper**\n\nThe ocean was a vast, endless expanse of blue and waves, a place where life thrived and where time seemed to slow. It was a place of mystery and wonder, where the currents carried the secrets of the deep and the sounds of the sea echoed through the waves. The ocean",
+   "prompt_tokens": 430,
+   "output_tokens": 64,
+   "first_token_s": 0.0565555420180317,
+   "generate_s": 0.8449884589936119
+  },
+  {
+   "sent_s": 3.97102037500008,
+   "latency_s": 3.9993215420108754,
+   "queue_s": 3.8051575839926954,
+   "text": "Okay, so I need to write a short story about bread. Let me start",
+   "prompt_tokens": 113,
+   "output_tokens": 16,
+   "first_token_s": 0.02492670901119709,
+   "generate_s": 0.19280441699083894
+  },
+  {
+   "sent_s": 4.456706416996894,
+   "latency_s": 5.179225125000812,
+   "queue_s": 3.512719582999125,
+   "text": "Answer:\n\nThe moon, a celestial body that has captured the imagination of countless people, has inspired a variety of associations and memories. From its gentle glow to its mysterious allure, the moon has always been a source of wonder and inspiration. It reminds people of their own inner worlds, as well as the beauty of nature and the simple joys of life. The moon is a symbol of hope, peace, and connection, and its presence in our lives has made it a cherished part of our daily lives. Whether it's a quiet night or a bright night, the moon continues to remind us of the beauty and magic that surrounds us. In this",
+   "prompt_tokens": 434,
+   "output_tokens": 128,
+   "first_token_s": 0.0565696670091711,
+   "generate_s": 1.6649696670065168
+  },
+  {
+   "sent_s": 5.009420749993296,
+   "latency_s": 6.294272667000769,
+   "queue_s": 4.6248928339919075,
+   "text": "Answer:\n\n**A Lost Key**\n\nThe night was quiet, the ocean calm, and the moon high in the sky. I sat by the edge of the lighthouse, its beacon casting long shadows across the waves. The lighthouse was a symbol of both safety and mystery, reminding me of the ocean and the moon. \n\nI had lost my key, and it was the only thing that kept me from the dark. The ocean, which I had once loved, now felt like a distant memory. But I could not go back. I had to find it. \n\nI wandered the coast, searching for it. The ocean was vast,",
+   "prompt_tokens": 440,
+   "output_tokens": 128,
+   "first_token_s": 0.05646495899418369,
+   "generate_s": 1.667121959006181
+  },
+  {
+   "sent_s": 5.377807250013575,
+   "latency_s": 6.283772249997128,
+   "queue_s": 5.924185624986421,
+   "text": "Okay, so I need to write a short story about an old train. The user provided two notes that remind me of the train. Let me start by thinking",
+   "prompt_tokens": 34,
+   "output_tokens": 32,
+   "first_token_s": 0.017272166995098814,
+   "generate_s": 0.3577522920095362
+  },
+  {
+   "sent_s": 5.88391179201426,
+   "latency_s": 6.021927249996224,
+   "queue_s": 5.776695917011239,
+   "text": "Okay, so I need to write a short story about a lost key. Let",
+   "prompt_tokens": 441,
+   "output_tokens": 16,
+   "first_token_s": 0.05639091701596044,
+   "generate_s": 0.24374254202120937
+  },
+  {
+   "sent_s": 6.01279458400677,
+   "latency_s": 7.562924375000875,
+   "queue_s": 5.8913042090134695,
+   "text": "Okay, so I need to write a short story about bread. Let me start by thinking about the notes provided. The notes are a list of 31 points, each linking bread to different things. For example, note 9 says bread reminds me of the ocean, note 19 says a lost key reminds me of bread, and note 21 says a small robot reminds me of bread. So maybe the story can be about someone who finds a lost key and then relates it to bread, which is mentioned in note 19. But how to connect all these elements into a story?\n\nFirst, I need to establish",
+   "prompt_tokens": 442,
+   "output_tokens": 128,
+   "first_token_s": 0.05657420898205601,
+   "generate_s": 1.6692526249971706
+  },
+  {
+   "sent_s": 6.550216458999785,
+   "latency_s": 7.383575040992582,
+   "queue_s": 7.024062540993327,
+   "text": "**The Moon's Whisper**\nIn the quiet hours of the night, when the world around me is still and the stars are silent, I find myself drawn to",
+   "prompt_tokens": 35,
+   "output_tokens": 32,
+   "first_token_s": 0.01738649999606423,
+   "generate_s": 0.3577236669952981
+  },
+  {
+   "sent_s": 7.285893874999601,
+   "latency_s": 7.379790250008227,
+   "queue_s": 6.646646082983352,
+   "text": "Answer:\n\nThe ocean is a vast and mysterious place, where waves crash against the shore and the deep blue waters shimmer like liquid glass. It is a place of endless possibilities, where life and nature coexist in harmony. The ocean is not just a body of water\u2014it is a living entity, a force of nature that",
+   "prompt_tokens": 110,
+   "output_tokens": 64,
+   "first_token_s": 0.024973415973363444,
+   "generate_s": 0.7315830829902552
+  },
+  {
+   "sent_s": 7.905608959001256,
+   "latency_s": 7.472601082990877,
+   "queue_s": 6.758932791999541,
+   "text": "**The Train**\nIt was a quiet morning in the town of Willowbrook. The sun was just beginning to rise, casting a golden hue over the rolling hills. The air was crisp and the sky was a deep blue, painting the landscape in shades of lavender and indigo. The town was quiet, with no one",
+   "prompt_tokens": 35,
+   "output_tokens": 64,
+   "first_token_s": 0.017197290988406166,
+   "generate_s": 0.7122422079846729
+  },
+  {
+   "sent_s": 8.176902584003983,
+   "latency_s": 8.66837995799142,
+   "queue_s": 7.200092415994732,
+   "text": "Answer:\n\nThe moon, a silent and enigmatic celestial body, has always captured my imagination. It is not a place of fire or a place of water, but a world that holds a quiet mystery. I remember the old train, which once reminded me of a small robot, and the ocean, which reminds me of an old train. The moon, in particular, has always been a source of wonder and reflection.\n\nAs I gaze at the moon, I feel a sense of peace and tranquility. It is a reminder of the beauty and fragility of life, and of the vastness of the universe. The moon is not just",
+   "prompt_tokens": 109,
+   "output_tokens": 128,
+   "first_token_s": 0.02506858398555778,
+   "generate_s": 1.4666445420007221
+  },
+  {
+   "sent_s": 8.533027166995453,
+   "latency_s": 8.493099792016437,
+   "queue_s": 8.31059587499476,
+   "text": "**The Ocean's Whisper**\nIn the quiet hours of the day, when the",
+   "prompt_tokens": 32,
+   "output_tokens": 16,
+   "first_token_s": 0.016170292015885934,
+   "generate_s": 0.1806150830234401
+  },
+  {
+   "sent_s": 9.727879250014666,
+   "latency_s": 7.742328499996802,
+   "queue_s": 7.296980208979221,
+   "text": "Okay, so I need to write a short story about an old train. Let me start by recalling the notes provided. Each note connects a different object or concept",
+   "prompt_tokens": 428,
+   "output_tokens": 32,
+   "first_token_s": 0.05633487500017509,
+   "generate_s": 0.44353362498804927
+  },
+  {
+   "sent_s": 9.923624499992002,
+   "latency_s": 7.727912500005914,
+   "queue_s": 7.544860207999591,
+   "text": "**A Short Story**\n**Title: The Lighthouse Keeper's Tale**\n\n**",
+   "prompt_tokens": 34,
+   "output_tokens": 16,
+   "first_token_s": 0.017073166003683582,
+   "generate_s": 0.1812156660016626
+  },
+  {
+   "sent_s": 10.282291334006004,
+   "latency_s": 8.796235457994044,
+   "queue_s": 7.367654125002446,
+   "text": "The story should be in the style of a short story, with a beginning, middle, and end. The story should have a beginning that is a description of the robot's appearance, middle that is a description of the robot's actions, and end that is a description of the robot's final state.\nThe story should be in the style of a short story, with a beginning, middle, and end. The story should have a beginning that is a description of the robot's appearance, middle that is a description of the robot's actions, and end that is a description of the robot's final state.\nThe story should be in the",
+   "prompt_tokens": 36,
+   "output_tokens": 128,
+   "first_token_s": 0.017265916016185656,
+   "generate_s": 1.426580333005404
+  },
+  {
+   "sent_s": 10.28544720899663,
+   "latency_s": 8.975346166000236,
+   "queue_s": 8.791839208017336,
+   "text": "**A**  \nThe train was a long, quiet train. It was a",
+   "prompt_tokens": 33,
+   "output_tokens": 16,
+   "first_token_s": 0.017615417018532753,
+   "generate_s": 0.18205854200641625
+  },
+  {
+   "sent_s": 10.361074292013654,
+   "latency_s": 9.09169249999104,
+   "queue_s": 8.898334750003414,
+   "text": "Answer:\n\n**The Volcano's Whisper**\n\nThe ocean, once a vast and",
+   "prompt_tokens": 109,
+   "output_tokens": 16,
+   "first_token_s": 0.024812374991597608,
+   "generate_s": 0.19175166700733826
+  }
+ ]
+}
