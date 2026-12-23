@@ -1,0 +1,122 @@
+[
+ {
+  "arrival": 0.0,
+  "max_tokens": 128,
+  "prompt": "Note 0: the moon reminds me of a lost key. Note 1: the moon reminds me of bread. Note 2: the moon reminds me of a small robot. Note 3: bread reminds me of volcanoes. Note 4: the moon reminds me of the ocean. Note 5: bread reminds me of bread. Note 6: the ocean reminds me of the moon. Note 7: bread reminds me of bread. Note 8: a small robot reminds me of a lighthouse. Note 9: the moon reminds me of the ocean. Note 10: an old train reminds me of volcanoes. Note 11: a lost key reminds me of the moon. Note 12: an old train reminds me of a small robot. Note 13: volcanoes reminds me of the ocean. Note 14: a lighthouse reminds me of the ocean. Note 15: bread reminds me of a lighthouse. Note 16: a lighthouse reminds me of volcanoes. Note 17: volcanoes reminds me of the ocean. Note 18: a small robot reminds me of volcanoes. Note 19: an old train reminds me of the moon. Note 20: a lighthouse reminds me of the moon. Note 21: bread reminds me of volcanoes. Note 22: a lighthouse reminds me of a small robot. Note 23: volcanoes reminds me of a lost key. Note 24: a lost key reminds me of a lighthouse. Note 25: an old train reminds me of an old train. Note 26: a lighthouse reminds me of an old train. Note 27: the moon reminds me of a small robot. Note 28: a small robot reminds me of the ocean. Note 29: a lost key reminds me of a lighthouse. Note 30: a lost key reminds me of the moon. Note 31: the ocean reminds me of volcanoes.\nWrite a short story about a small robot.\n"
+ },
+ {
+  "arrival": 2.1003214613409087,
+  "max_tokens": 16,
+  "prompt": "Note 0: a lost key reminds me of bread. Note 1: the moon reminds me of a lighthouse. Note 2: bread reminds me of a small robot. Note 3: a lost key reminds me of a lighthouse. Note 4: an old train reminds me of the moon. Note 5: bread reminds me of the ocean. Note 6: volcanoes reminds me of the moon. Note 7: a small robot reminds me of volcanoes. Note 8: volcanoes reminds me of a lost key. Note 9: an old train reminds me of bread. Note 10: bread reminds me of a small robot. Note 11: a lost key reminds me of volcanoes. Note 12: the moon reminds me of bread. Note 13: volcanoes reminds me of bread. Note 14: a lost key reminds me of an old train. Note 15: the moon reminds me of a lighthouse. Note 16: a lighthouse reminds me of volcanoes. Note 17: bread reminds me of a small robot. Note 18: the moon reminds me of bread. Note 19: the moon reminds me of volcanoes. Note 20: a small robot reminds me of an old train. Note 21: bread reminds me of bread. Note 22: a lost key reminds me of a small robot. Note 23: volcanoes reminds me of bread. Note 24: the ocean reminds me of an old train. Note 25: a lighthouse reminds me of the moon. Note 26: the ocean reminds me of a small robot. Note 27: an old train reminds me of bread. Note 28: a lost key reminds me of a lighthouse. Note 29: bread reminds me of volcanoes. Note 30: an old train reminds me of the ocean. Note 31: volcanoes reminds me of a small robot.\nWrite a short story about an old train.\n"
+ },
+ {
+  "arrival": 3.66482363265457,
+  "max_tokens": 32,
+  "prompt": "Note 0: the moon reminds me of the moon. Note 1: a small robot reminds me of the ocean.\nWrite a short story about a lighthouse.\n"
+ },
+ {
+  "arrival": 4.689547696711385,
+  "max_tokens": 128,
+  "prompt": "Note 0: a small robot reminds me of a lighthouse. Note 1: a lost key reminds me of a lost key. Note 2: an old train reminds me of the ocean. Note 3: an old train reminds me of an old train. Note 4: a lighthouse reminds me of a lost key. Note 5: volcanoes reminds me of a lost key. Note 6: volcanoes reminds me of volcanoes. Note 7: a lighthouse reminds me of an old train.\nWrite a short story about bread.\n"
+ },
+ {
+  "arrival": 5.808043367408563,
+  "max_tokens": 16,
+  "prompt": "Note 0: a lighthouse reminds me of bread. Note 1: the moon reminds me of the ocean. Note 2: a lost key reminds me of the ocean. Note 3: a lighthouse reminds me of a small robot. Note 4: volcanoes reminds me of a lost key. Note 5: volcanoes reminds me of the ocean. Note 6: the ocean reminds me of a lost key. Note 7: bread reminds me of volcanoes.\nWrite a short story about bread.\n"
+ },
+ {
+  "arrival": 6.066068936688838,
+  "max_tokens": 128,
+  "prompt": "Note 0: the moon reminds me of an old train. Note 1: an old train reminds me of volcanoes. Note 2: the ocean reminds me of the ocean. Note 3: the ocean reminds me of a lost key. Note 4: the moon reminds me of a small robot. Note 5: bread reminds me of a lighthouse. Note 6: a lighthouse reminds me of volcanoes. Note 7: a lighthouse reminds me of the ocean.\nWrite a short story about a small robot.\n"
+ },
+ {
+  "arrival": 6.804336792375452,
+  "max_tokens": 128,
+  "prompt": "Note 0: a lost key reminds me of a lighthouse. Note 1: bread reminds me of a small robot. Note 2: an old train reminds me of the moon. Note 3: a lighthouse reminds me of the moon. Note 4: a lighthouse reminds me of a lighthouse. Note 5: the ocean reminds me of a lighthouse. Note 6: the moon reminds me of bread. Note 7: bread reminds me of bread.\nWrite a short story about a lost key.\n"
+ },
+ {
+  "arrival": 6.81642700299061,
+  "max_tokens": 64,
+  "prompt": "Note 0: a lost key reminds me of volcanoes. Note 1: the ocean reminds me of bread. Note 2: volcanoes reminds me of the ocean. Note 3: a lost key reminds me of bread. Note 4: volcanoes reminds me of the ocean. Note 5: volcanoes reminds me of a lost key. Note 6: bread reminds me of a lighthouse. Note 7: bread reminds me of a small robot. Note 8: the ocean reminds me of the moon. Note 9: a small robot reminds me of a lighthouse. Note 10: an old train reminds me of the moon. Note 11: the moon reminds me of a lighthouse. Note 12: the moon reminds me of the moon. Note 13: volcanoes reminds me of the ocean. Note 14: a lighthouse reminds me of a lighthouse. Note 15: bread reminds me of bread. Note 16: a lighthouse reminds me of bread. Note 17: a lighthouse reminds me of a lighthouse. Note 18: bread reminds me of an old train. Note 19: the ocean reminds me of the moon. Note 20: an old train reminds me of volcanoes. Note 21: the ocean reminds me of an old train. Note 22: the moon reminds me of the moon. Note 23: a lighthouse reminds me of a lost key. Note 24: a lost key reminds me of the ocean. Note 25: volcanoes reminds me of bread. Note 26: a lost key reminds me of a lost key. Note 27: volcanoes reminds me of a small robot. Note 28: bread reminds me of an old train. Note 29: the moon reminds me of the ocean. Note 30: the moon reminds me of volcanoes. Note 31: a lost key reminds me of an old train.\nWrite a short story about the ocean.\n"
+ },
+ {
+  "arrival": 7.93794788505589,
+  "max_tokens": 16,
+  "prompt": "Note 0: an old train reminds me of a small robot. Note 1: a lost key reminds me of the ocean. Note 2: volcanoes reminds me of a lost key. Note 3: a lost key reminds me of a lost key. Note 4: a lighthouse reminds me of a lighthouse. Note 5: a lighthouse reminds me of volcanoes. Note 6: the moon reminds me of the ocean. Note 7: a small robot reminds me of volcanoes.\nWrite a short story about bread.\n"
+ },
+ {
+  "arrival": 8.909413681977403,
+  "max_tokens": 128,
+  "prompt": "Note 0: bread reminds me of bread. Note 1: the ocean reminds me of volcanoes. Note 2: a lost key reminds me of the moon. Note 3: volcanoes reminds me of a lighthouse. Note 4: volcanoes reminds me of the ocean. Note 5: a small robot reminds me of the moon. Note 6: a small robot reminds me of the moon. Note 7: a small robot reminds me of a lighthouse. Note 8: a small robot reminds me of bread. Note 9: the moon reminds me of the moon. Note 10: the ocean reminds me of a small robot. Note 11: a small robot reminds me of a lighthouse. Note 12: the moon reminds me of a lighthouse. Note 13: a lost key reminds me of bread. Note 14: an old train reminds me of an old train. Note 15: the moon reminds me of a lost key. Note 16: bread reminds me of a lighthouse. Note 17: an old train reminds me of the ocean. Note 18: volcanoes reminds me of bread. Note 19: a small robot reminds me of volcanoes. Note 20: an old train reminds me of bread. Note 21: an old train reminds me of a lost key. Note 22: bread reminds me of bread. Note 23: bread reminds me of a lost key. Note 24: the ocean reminds me of a small robot. Note 25: the moon reminds me of a lost key. Note 26: a small robot reminds me of a small robot. Note 27: a small robot reminds me of the ocean. Note 28: the ocean reminds me of a lost key. Note 29: a lost key reminds me of the moon. Note 30: bread reminds me of a lost key. Note 31: the ocean reminds me of a lost key.\nWrite a short story about the moon.\n"
+ },
+ {
+  "arrival": 10.014759929174424,
+  "max_tokens": 128,
+  "prompt": "Note 0: a lighthouse reminds me of a small robot. Note 1: the ocean reminds me of bread. Note 2: bread reminds me of an old train. Note 3: a lighthouse reminds me of the ocean. Note 4: a lighthouse reminds me of volcanoes. Note 5: a lost key reminds me of volcanoes. Note 6: the ocean reminds me of a lighthouse. Note 7: a lighthouse reminds me of a lighthouse. Note 8: a lighthouse reminds me of the moon. Note 9: a lost key reminds me of the moon. Note 10: volcanoes reminds me of a small robot. Note 11: a small robot reminds me of the moon. Note 12: a small robot reminds me of bread. Note 13: the moon reminds me of a lost key. Note 14: a lighthouse reminds me of bread. Note 15: the ocean reminds me of bread. Note 16: bread reminds me of bread. Note 17: volcanoes reminds me of an old train. Note 18: the ocean reminds me of volcanoes. Note 19: a lighthouse reminds me of a lost key. Note 20: bread reminds me of a small robot. Note 21: the moon reminds me of a small robot. Note 22: an old train reminds me of a lost key. Note 23: the ocean reminds me of a lighthouse. Note 24: a small robot reminds me of the moon. Note 25: an old train reminds me of a lighthouse. Note 26: a small robot reminds me of volcanoes. Note 27: an old train reminds me of bread. Note 28: the ocean reminds me of the moon. Note 29: a lighthouse reminds me of a lighthouse. Note 30: volcanoes reminds me of a small robot. Note 31: an old train reminds me of a small robot.\nWrite a short story about a lost key.\n"
+ },
+ {
+  "arrival": 10.751526065903434,
+  "max_tokens": 32,
+  "prompt": "Note 0: the moon reminds me of an old train. Note 1: bread reminds me of a lighthouse.\nWrite a short story about an old train.\n"
+ },
+ {
+  "arrival": 11.763744489866937,
+  "max_tokens": 16,
+  "prompt": "Note 0: a lost key reminds me of an old train. Note 1: a small robot reminds me of a small robot. Note 2: a lost key reminds me of an old train. Note 3: a small robot reminds me of bread. Note 4: an old train reminds me of bread. Note 5: bread reminds me of a lighthouse. Note 6: a lost key reminds me of the moon. Note 7: the ocean reminds me of bread. Note 8: the moon reminds me of the ocean. Note 9: volcanoes reminds me of volcanoes. Note 10: the moon reminds me of a small robot. Note 11: a lost key reminds me of an old train. Note 12: volcanoes reminds me of the moon. Note 13: the ocean reminds me of an old train. Note 14: a small robot reminds me of the ocean. Note 15: a lighthouse reminds me of the ocean. Note 16: volcanoes reminds me of volcanoes. Note 17: volcanoes reminds me of bread. Note 18: bread reminds me of the ocean. Note 19: a lighthouse reminds me of a lighthouse. Note 20: a lost key reminds me of volcanoes. Note 21: a lighthouse reminds me of the moon. Note 22: an old train reminds me of a lighthouse. Note 23: volcanoes reminds me of the ocean. Note 24: the moon reminds me of a lost key. Note 25: the moon reminds me of a small robot. Note 26: the moon reminds me of an old train. Note 27: a small robot reminds me of the ocean. Note 28: an old train reminds me of a small robot. Note 29: the ocean reminds me of a lighthouse. Note 30: a lighthouse reminds me of volcanoes. Note 31: a small robot reminds me of a small robot.\nWrite a short story about a lost key.\n"
+ },
+ {
+  "arrival": 12.02152873684868,
+  "max_tokens": 128,
+  "prompt": "Note 0: a lost key reminds me of the ocean. Note 1: a lost key reminds me of the moon. Note 2: a small robot reminds me of the ocean. Note 3: a lost key reminds me of a small robot. Note 4: bread reminds me of a small robot. Note 5: bread reminds me of a lighthouse. Note 6: bread reminds me of volcanoes. Note 7: a small robot reminds me of an old train. Note 8: a small robot reminds me of a small robot. Note 9: bread reminds me of the ocean. Note 10: a small robot reminds me of a lost key. Note 11: the moon reminds me of the moon. Note 12: an old train reminds me of an old train. Note 13: a lost key reminds me of bread. Note 14: a small robot reminds me of an old train. Note 15: a lost key reminds me of a small robot. Note 16: the moon reminds me of a lighthouse. Note 17: the moon reminds me of an old train. Note 18: the ocean reminds me of a small robot. Note 19: a lost key reminds me of a small robot. Note 20: a small robot reminds me of a lost key. Note 21: a small robot reminds me of bread. Note 22: a lost key reminds me of the moon. Note 23: volcanoes reminds me of the moon. Note 24: the moon reminds me of a lighthouse. Note 25: the moon reminds me of an old train. Note 26: volcanoes reminds me of the moon. Note 27: an old train reminds me of bread. Note 28: volcanoes reminds me of a lost key. Note 29: volcanoes reminds me of the moon. Note 30: a small robot reminds me of volcanoes. Note 31: a lost key reminds me of a small robot.\nWrite a short story about bread.\n"
+ },
+ {
+  "arrival": 13.096355050866121,
+  "max_tokens": 32,
+  "prompt": "Note 0: a small robot reminds me of a small robot. Note 1: the moon reminds me of a lighthouse.\nWrite a short story about the moon.\n"
+ },
+ {
+  "arrival": 14.567649869759189,
+  "max_tokens": 64,
+  "prompt": "Note 0: a lighthouse reminds me of a lost key. Note 1: the ocean reminds me of volcanoes. Note 2: an old train reminds me of volcanoes. Note 3: the moon reminds me of bread. Note 4: a lost key reminds me of volcanoes. Note 5: volcanoes reminds me of volcanoes. Note 6: a lighthouse reminds me of the moon. Note 7: a lost key reminds me of an old train.\nWrite a short story about the ocean.\n"
+ },
+ {
+  "arrival": 15.807144302539788,
+  "max_tokens": 64,
+  "prompt": "Note 0: a small robot reminds me of bread. Note 1: a lighthouse reminds me of an old train.\nWrite a short story about an old train.\n"
+ },
+ {
+  "arrival": 16.34970281627824,
+  "max_tokens": 128,
+  "prompt": "Note 0: volcanoes reminds me of a lost key. Note 1: an old train reminds me of a small robot. Note 2: bread reminds me of a lighthouse. Note 3: an old train reminds me of the moon. Note 4: bread reminds me of bread. Note 5: the moon reminds me of an old train. Note 6: the ocean reminds me of an old train. Note 7: a small robot reminds me of the ocean.\nWrite a short story about the moon.\n"
+ },
+ {
+  "arrival": 17.06197312116363,
+  "max_tokens": 16,
+  "prompt": "Note 0: volcanoes reminds me of an old train. Note 1: bread reminds me of the ocean.\nWrite a short story about the ocean.\n"
+ },
+ {
+  "arrival": 19.451612820551297,
+  "max_tokens": 32,
+  "prompt": "Note 0: volcanoes reminds me of an old train. Note 1: bread reminds me of an old train. Note 2: the moon reminds me of volcanoes. Note 3: the moon reminds me of a small robot. Note 4: the ocean reminds me of the moon. Note 5: an old train reminds me of volcanoes. Note 6: a lighthouse reminds me of a lighthouse. Note 7: a lost key reminds me of the ocean. Note 8: the moon reminds me of volcanoes. Note 9: a small robot reminds me of the moon. Note 10: a small robot reminds me of bread. Note 11: a lost key reminds me of a lost key. Note 12: a small robot reminds me of a lighthouse. Note 13: volcanoes reminds me of bread. Note 14: a small robot reminds me of a lighthouse. Note 15: the ocean reminds me of an old train. Note 16: bread reminds me of volcanoes. Note 17: the moon reminds me of bread. Note 18: the moon reminds me of volcanoes. Note 19: the moon reminds me of volcanoes. Note 20: the ocean reminds me of a lost key. Note 21: volcanoes reminds me of the moon. Note 22: the ocean reminds me of the ocean. Note 23: bread reminds me of the ocean. Note 24: a lost key reminds me of a lost key. Note 25: the moon reminds me of a lighthouse. Note 26: volcanoes reminds me of volcanoes. Note 27: bread reminds me of volcanoes. Note 28: bread reminds me of the ocean. Note 29: volcanoes reminds me of volcanoes. Note 30: volcanoes reminds me of the moon. Note 31: the moon reminds me of a small robot.\nWrite a short story about an old train.\n"
+ },
+ {
+  "arrival": 19.843743676977716,
+  "max_tokens": 16,
+  "prompt": "Note 0: a lighthouse reminds me of the ocean. Note 1: bread reminds me of an old train.\nWrite a short story about a lighthouse.\n"
+ },
+ {
+  "arrival": 20.56051671698698,
+  "max_tokens": 128,
+  "prompt": "Note 0: the moon reminds me of a lost key. Note 1: an old train reminds me of an old train.\nWrite a short story about a small robot.\n"
+ },
+ {
+  "arrival": 20.57000124267774,
+  "max_tokens": 16,
+  "prompt": "Note 0: volcanoes reminds me of the moon. Note 1: volcanoes reminds me of the moon.\nWrite a short story about an old train.\n"
+ },
+ {
+  "arrival": 20.71804945855001,
+  "max_tokens": 16,
+  "prompt": "Note 0: the ocean reminds me of a lost key. Note 1: a small robot reminds me of a lost key. Note 2: bread reminds me of a small robot. Note 3: bread reminds me of an old train. Note 4: the moon reminds me of a lighthouse. Note 5: the ocean reminds me of a lost key. Note 6: volcanoes reminds me of a lighthouse. Note 7: volcanoes reminds me of bread.\nWrite a short story about volcanoes.\n"
+ }
+]
