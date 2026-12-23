@@ -352,3 +352,34 @@ At 4/s the budget alone should make the line disappear: median full answer 3 s i
 **Not solved:** strict order of arrival means one huge conversation at the front can hold up small ones that would fit.
 
 **Checkpoint 4 done.** Next: checkpoint 5, not reading the same thing twice.
+
+## Checkpoint 5: Never read the same thing twice (2026-12-23)
+
+**Question:** chatbots start every conversation with the same long instructions. What does it cost to read them again for everyone?
+
+**Two changes, measured separately:**
+1. **Remembering (prefix cache).** After reading a prompt, keep its keys and values (up to 4,096 tokens, 0.5 GB). A newcomer whose prompt
+   starts the same way gets a copy, and only the new part is read. The least recently used is forgotten first.
+2. **Reading in pieces (chunked prefill).** At most 128 prompt tokens are read between two steps, so the others keep writing meanwhile.
+
+**New test requests** (`bench/shared.json`): 64 people talk to 3 chatbots. Each prompt is about 850 tokens, and only the last 15 or so are new.
+
+**Checks before measuring:**
+- `check_batch.py`: 21 prompts, read 50 tokens at a time while others write, 1,913 tokens remembered instead of read. CPU: 21/21 answers
+  identical to being alone. GPU: 19/21, the other two at the same near ties as in checkpoint 4.
+- `check_model.py` on the GPU 72/72, `check_flood.py` passes (peak 5.0 GB), `check_api.py` 12/12.
+
+**A trap avoided:** the load test warms the server up with its first three requests, which would have filled the memory before the clock
+started. The warm-up now begins with different text.
+
+**One look before predicting:** the old behaviour only, at 2/s: 106 tokens/s, first words 0.14 s, typical longest pause 0.29 s.
+
+**Predictions, written before the runs:**
+
+| Server | Requests | Tokens/s | Median first words | Typical longest pause |
+|---|---|---|---|---|
+| Neither | shared, 3/s | 115 | 4 s | 0.35 s |
+| Pieces only | shared, 3/s | 110 | 4.5 s | 0.12 s |
+| Remembering only | shared, 3/s | 165 | 0.06 s | 0.13 s |
+| Both | shared, 3/s | 165 | 0.06 s | 0.10 s |
+| Neither, then both | mixed, 4/s (control) | 228, no change | 0.06 s, no change | 0.13 s, then 0.10 s |

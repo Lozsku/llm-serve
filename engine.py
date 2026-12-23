@@ -7,13 +7,48 @@ only works on those.
 
 Memory is a fixed budget of cells (one cell holds one token's keys and values, 112 KB). The table is as long as the longest
 conversation needs, and has as many seats as then fit: many short conversations, or a few long ones.
+
+A newcomer's prompt is read in the last row of the table, in pieces if asked, so the others can keep writing in between. Text that
+was read before is copied from the prefix store instead of being read again.
 """
 import torch
 
 
+class Prefixes:
+    """Prompts read recently, with their keys and values. The least recently used are forgotten first."""
+    WORTH_IT = 64  # tokens: shorter matches are neither used nor saved
+
+    def __init__(self, cells):
+        self.cells, self.entries = cells, []  # [(ids, [(keys, values) per layer])], most recently used last
+
+    def find(self, ids):
+        """The longest known beginning of `ids`: (how many tokens, their keys and values)."""
+        best, entry = 0, None
+        for e in self.entries:
+            limit, n = min(len(e[0]), len(ids) - 1), 0  # at least one token has to be read, to predict the next one
+            while n < limit and e[0][n] == ids[n]:
+                n += 1
+            if n > best:
+                best, entry = n, e
+        if best < self.WORTH_IT:
+            return 0, None
+        self.entries.remove(entry)
+        self.entries.append(entry)
+        return best, entry[1]
+
+    def save(self, ids, rows):
+        if len(ids) > self.cells:
+            return
+        self.entries = [e for e in self.entries if e[0] != ids[:len(e[0])]]  # the new one covers these
+        while self.entries and sum(len(e[0]) for e in self.entries) + len(ids) > self.cells:
+            self.entries.pop(0)
+        self.entries.append((ids, [(k[:, :len(ids)].clone(), v[:, :len(ids)].clone()) for k, v in rows]))
+
+
 class Engine:
-    def __init__(self, model, seats, cells):
+    def __init__(self, model, seats, cells, prefix_cells=0):
         self.model, self.seats, self.cells = model, seats, cells
+        self.prefixes = Prefixes(prefix_cells)
         self.device = model.embed_tokens.weight.device
         self.cache, self.shape = None, (0, 0)
         self.clear()
@@ -21,6 +56,7 @@ class Engine:
     def clear(self):
         # per seat: newest token, tokens in the cache, temperature, and the most tokens it can ever need
         self.last, self.length, self.temperature, self.need = [], [], [], []
+        self.reading = None  # the newcomer whose prompt is being read
 
     @property
     def n(self):
@@ -59,18 +95,45 @@ class Engine:
         return x[:, 0].tolist()  # waits for the GPU, so timings taken after this are real
 
     @torch.inference_mode()
-    def join(self, ids, max_tokens, temperature=0.0):
-        """Take the next free seat: read the whole prompt and return the first token of the answer."""
+    def start(self, ids, max_tokens, temperature=0.0):
+        """Begin with a newcomer: make room and copy the part of the prompt we already know. Returns how many tokens that was."""
         shape = self.room(len(ids) + max_tokens)
-        assert shape, 'no room: call room() first'
+        assert shape and not self.reading, 'no room: call room() first'
         if shape != self.shape:
             self.reshape(shape)
-        token = self.run([ids], self.n, self.n + 1, [0], [temperature])[0]
+        known, rows = self.prefixes.find(ids)
+        if known:
+            for (k, v), (old_k, old_v) in zip(self.cache, rows):
+                k[-1, :, :known], v[-1, :, :known] = old_k[:, :known], old_v[:, :known]
+        self.reading = {'ids': ids, 'done': known, 'known': known, 'temperature': temperature, 'need': len(ids) + max_tokens}
+        return known
+
+    @torch.inference_mode()
+    def read(self, most=None):
+        """Read up to `most` more tokens of the newcomer's prompt. At its end they sit down: returns the first token of the answer."""
+        r, last = self.reading, self.shape[0] - 1
+        piece = r['ids'][r['done']:][:most]
+        token = self.run([piece], last, last + 1, [r['done']], [r['temperature']])[0]
+        r['done'] += len(piece)
+        if r['done'] < len(r['ids']):
+            return None
+        n, length = self.n, len(r['ids'])
+        if length - r['known'] >= Prefixes.WORTH_IT:
+            self.prefixes.save(r['ids'], [(k[last], v[last]) for k, v in self.cache])
+        if n != last:
+            for k, v in self.cache:
+                k[n, :, :length], v[n, :, :length] = k[last, :, :length], v[last, :, :length]
         self.last.append(token)
-        self.length.append(len(ids))
-        self.temperature.append(temperature)
-        self.need.append(len(ids) + max_tokens)
+        self.length.append(length)
+        self.temperature.append(r['temperature'])
+        self.need.append(r['need'])
+        self.reading = None
         return token
+
+    def join(self, ids, max_tokens, temperature=0.0):
+        """Read a whole prompt in one go."""
+        self.start(ids, max_tokens, temperature)
+        return self.read()
 
     @torch.inference_mode()
     def step(self):

@@ -1,9 +1,10 @@
 """
-Pretend to be many users. Every run replays the same requests (workload.json), so servers can be compared fairly.
+Pretend to be many users. Every run replays the same requests, so servers can be compared fairly.
 
-    uv run -m bench.loadtest make                          # write workload.json (once)
+    uv run -m bench.loadtest make                          # write workload.json and shared.json (once)
     uv run -m bench.loadtest run experiments/name 0.5      # send 0.5 requests per second on average, save the results
     uv run -m bench.loadtest run experiments/name 8 3      # a longer test: the same requests three times over
+    uv run -m bench.loadtest run experiments/name 2 1 shared   # people talking to 3 chatbots, each with long instructions
 """
 import asyncio
 import json
@@ -30,6 +31,24 @@ def make():
                          'prompt': f'{notes}\nWrite a short story about {rng.choice(TOPICS)}.\n'})
         t += rng.expovariate(1.0)  # at 1 request per second; `run` stretches or squeezes this
     json.dump(requests, open('bench/workload.json', 'w'), indent=1)
+
+
+RULES = ['be polite when someone asks about', 'never promise anything about', 'keep answers short when the topic is',
+         'offer a second idea after talking about', 'ask one question before giving advice on', 'use simple words for']
+
+
+def make_shared():
+    """Chatbot traffic: 3 assistants with long instructions (about 900 tokens). Only the short question at the end differs."""
+    rng = random.Random(1337)
+    bots = [f'You are the assistant of {name}. Follow these rules.\n' +
+            '\n'.join(f'Rule {i}: {rng.choice(RULES)} {rng.choice(TOPICS)}.' for i in range(1, 61))
+            for name in ('a book shop', 'a travel agency', 'a science museum')]
+    requests, t = [], 0.0
+    for i in range(N):
+        requests.append({'arrival': t, 'max_tokens': rng.choice([16, 32, 64, 128]),
+                         'prompt': f'{rng.choice(bots)}\n\nVisitor {i}: tell me about {rng.choice(TOPICS)}.\nAssistant:'})
+        t += rng.expovariate(1.0)
+    json.dump(requests, open('bench/shared.json', 'w'), indent=1)
 
 
 async def ask(client, prompt, max_tokens):
@@ -64,14 +83,14 @@ async def send(client, r, start, rate):
 PATIENCE = 2.0  # seconds: a chat feels broken if nothing appears for longer than this
 
 
-async def run(folder, rate, copies=1):
-    requests = json.load(open('bench/workload.json'))
+async def run(folder, rate, copies=1, workload='workload'):
+    requests = json.load(open(f'bench/{workload}.json'))
     span = requests[-1]['arrival'] + 1
     requests = [{**r, 'arrival': r['arrival'] + span * c} for c in range(copies) for r in requests]
     limits = httpx.Limits(max_connections=None)
     async with httpx.AsyncClient(timeout=600, limits=limits) as client:
-        for r in requests[:3]:  # warm up: the GPU compiles its kernels on the first calls
-            await ask(client, r['prompt'], 16)
+        for i, r in enumerate(requests[:3]):  # warm up: the GPU compiles its kernels on the first calls
+            await ask(client, f'Warm up {i}. ' + r['prompt'], 16)  # a different start, so the prefix store learns nothing useful
         start = time.perf_counter()
         everyone = await asyncio.gather(*(send(client, r, start, rate) for r in requests))
         total = time.perf_counter() - start
@@ -90,4 +109,9 @@ async def run(folder, rate, copies=1):
 
 
 if __name__ == '__main__':
-    make() if sys.argv[1] == 'make' else asyncio.run(run(sys.argv[2], float(sys.argv[3]), *map(int, sys.argv[4:])))
+    if sys.argv[1] == 'make':
+        make()
+        make_shared()
+    else:
+        folder, rate, copies, workload = sys.argv[2:] + ['1', 'workload'][len(sys.argv) - 4:]
+        asyncio.run(run(folder, float(rate), int(copies), workload))

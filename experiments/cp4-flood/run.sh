@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checkpoint 4: more people than the server can handle. One run at a time, a fresh server for each, about 7 minutes.
+# Checkpoint 4 measurements, kept as a record. Runs with the code of commit 42b1d75, not with later versions.
 cd "$(dirname "$0")/.." || exit 1
 run() {  # name, seats, line, requests per second, copies of the workload, repeat
   out=experiments/cp4-flood/$1-rate$4-rep$6

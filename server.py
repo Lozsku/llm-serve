@@ -1,8 +1,8 @@
 """
-Checkpoint 4: safe under a flood. Memory is a shared budget, the line has a limit, and hanging up frees your seat.
+Checkpoint 5: never read the same text twice, and never make everyone wait while a long prompt is read.
 
     uv run server.py                         # point any OpenAI client at http://127.0.0.1:8000/v1
-    uv run server.py --seats 8 --line 1000   # as in checkpoint 3: 8 seats and (almost) no limit on the line
+    uv run server.py --prefix 0 --piece 0    # as in checkpoint 4: read every prompt from the start, in one go
 """
 import argparse
 import asyncio
@@ -25,10 +25,12 @@ from model import REPO, load
 parser = argparse.ArgumentParser()
 parser.add_argument('--seats', type=int, default=32, help='most conversations at once, if memory allows')
 parser.add_argument('--line', type=int, default=8, help='most people waiting; anyone after that is told to try again')
+parser.add_argument('--prefix', type=int, default=4096, help='tokens of already read text to remember (112 KB each); 0 = none')
+parser.add_argument('--piece', type=int, default=128, help='read at most this many prompt tokens between two steps; 0 = no limit')
 args = parser.parse_args()
 MAX_LEN = 4096  # prompt + answer, in tokens
 model, tok = load()
-engine = Engine(model, args.seats, cells=16384)  # 1.9 GB of KV cache
+engine = Engine(model, args.seats, cells=16384, prefix_cells=args.prefix)  # 1.9 GB of KV cache, plus up to 0.5 GB
 EOS = tok.token_to_id('<|im_end|>')
 gpu = ThreadPoolExecutor(1)  # only this thread touches the model, so two steps can never overlap
 
@@ -65,7 +67,7 @@ def deliver(job, t):
 
 
 async def scheduler():
-    loop, seated, log = asyncio.get_running_loop(), [], None
+    loop, seated, reading, log = asyncio.get_running_loop(), [], None, None
 
     def on_gpu(f, *args):
         return loop.run_in_executor(gpu, f, *args)
@@ -78,15 +80,33 @@ async def scheduler():
                     await on_gpu(engine.leave, seat)
                     seated[seat] = seated[-1]  # the engine moves the last person into the free seat; so do we
                     seated.pop()
-            # 2. join: people in line sit down while there is room, strictly in order of arrival
-            while waiting and (waiting[0].done or engine.room(len(waiting[0].ids) + waiting[0].max_tokens)):
-                job = waiting.popleft()
-                if not job.done:  # they may have hung up while in line
-                    log = log or {'start': time.perf_counter(), 'steps': 0, 'tokens': 0, 'jobs': 0, 'most_seated': 0}
+            # 2. join: people in line sit down while there is room, strictly in order of arrival. Their prompts are read first,
+            #    at most `piece` tokens of them before everyone else gets to write again
+            budget = args.piece or float('inf')
+            if reading and reading.done:  # they hung up while we were reading
+                engine.reading = reading = None
+            while budget > 0:
+                if not reading:
+                    while waiting and waiting[0].done:  # they hung up while in line
+                        waiting.popleft()
+                    if not waiting or not engine.room(len(waiting[0].ids) + waiting[0].max_tokens):
+                        break
+                    reading = waiting.popleft()
+                    log = log or {'start': time.perf_counter(), 'steps': 0, 'tokens': 0, 'jobs': 0, 'most_seated': 0,
+                                  'prompt_tokens': 0, 'known_tokens': 0}
+                    known = await on_gpu(engine.start, reading.ids, reading.max_tokens, reading.temperature)
+                    log['prompt_tokens'], log['known_tokens'] = log['prompt_tokens'] + len(reading.ids), log['known_tokens'] + known
+                left = len(reading.ids) - engine.reading['done']
+                token = await on_gpu(engine.read, min(budget, left))
+                budget -= left
+                if token is not None:
+                    job, reading = reading, None
                     seated.append(job)
                     log['jobs'], log['most_seated'] = log['jobs'] + 1, max(log['most_seated'], len(seated))
-                    deliver(job, await on_gpu(engine.join, job.ids, job.max_tokens, job.temperature))
+                    deliver(job, token)
             if not seated:
+                if reading:
+                    continue
                 if log:  # how full was the table? One line each time it empties
                     log['seconds'] = time.perf_counter() - log.pop('start')
                     print(json.dumps(log), flush=True)
@@ -102,10 +122,11 @@ async def scheduler():
                     deliver(job, t)
         except Exception:  # one bad request must not stop the server
             traceback.print_exc()
-            for job in seated:
+            for job in seated + [reading] * bool(reading):
                 if not job.done:
                     job.finish('error')
             seated.clear()
+            reading = None
             engine.clear()
 
 

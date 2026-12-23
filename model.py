@@ -41,12 +41,12 @@ class Attention(nn.Module):
         v = self.v_proj(x).view(B, T, self.n_kv, self.hs).transpose(1, 2)
         q, k = rotate(q, cos, sin), rotate(k, cos, sin)
         keys, values = cache
-        if T > 1:  # a whole prompt, starting at column 0
-            keys[:, :, :T], values[:, :, :T] = k, v
+        if T > 1:  # a prompt, or the next piece of one
+            keys[:, :, end - T:end], values[:, :, end - T:end] = k, v
         else:  # one new token per row, each in its own column
             rows = torch.arange(B, device=x.device)
             keys[rows, :, pos], values[rows, :, pos] = k[:, :, 0], v[:, :, 0]
-            k, v = keys[:, :, :end], values[:, :, :end]
+        k, v = keys[:, :, :end], values[:, :, :end]
         # each key/value head is shared by several query heads (GQA)
         k, v = [a.repeat_interleave(self.n_head // self.n_kv, dim=1) for a in (k, v)]
         y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, is_causal=mask is None and T > 1)
@@ -96,14 +96,16 @@ class Qwen3(nn.Module):
     def forward(self, ids, cache, lengths):
         """
         Logits for the token after the last one in each row of `ids`. `lengths` says how many tokens each row already has in
-        the cache. Either whole prompts into empty rows, or one new token per row (rows can have different lengths).
+        the cache. Either pieces of prompts into rows of equal length, or one new token per row (lengths can differ).
         """
         B, T = ids.shape
-        assert T == 1 or not any(lengths), 'a prompt goes in whole; after that, one token at a time'
+        assert T == 1 or min(lengths) == max(lengths), 'pieces of prompts need rows of equal length'
         pos, end, mask = torch.tensor(lengths, device=ids.device), max(lengths) + T, None
         if T == 1 and min(lengths) != max(lengths):  # shorter rows must not look at the empty columns after them
             mask = (torch.arange(end, device=ids.device) <= pos[:, None])[:, None, None]
         positions = pos[:, None] + torch.arange(T, device=ids.device)
+        if T > 1 and max(lengths) > 0:  # a later piece: each token sees everything before it, and itself
+            mask = torch.arange(end, device=ids.device) <= positions[0][:, None]
         hs = self.c['head_dim']
         freqs = 1.0 / self.c['rope_theta'] ** (torch.arange(0, hs, 2, device=ids.device).float() / hs)
         angles = positions[:, None, :, None].float() * freqs
