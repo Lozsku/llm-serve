@@ -32,25 +32,26 @@ def make():
 
 
 async def ask(client, prompt, max_tokens):
-    """One streamed request, timed from the user's side: (seconds to the first text, seconds in total, output tokens)."""
-    start, first, tokens = time.perf_counter(), None, 0
+    """One streamed request, timed from the user's side: (first text, total, longest pause, output tokens)."""
+    start, first, last, pause, tokens = time.perf_counter(), None, None, 0.0, 0
     body = {'prompt': prompt, 'max_tokens': max_tokens, 'ignore_eos': True, 'stream': True,
             'stream_options': {'include_usage': True}}
     async with client.stream('POST', URL, json=body) as response:
         response.raise_for_status()
         async for line in response.aiter_lines():
             if line.startswith('data: {'):
-                first = first or time.perf_counter() - start
+                now = time.perf_counter() - start
+                first, pause, last = first or now, max(pause, now - (last or now)), now
                 tokens = (json.loads(line[6:]).get('usage') or {}).get('completion_tokens', tokens)
     assert tokens == max_tokens, 'the answer was cut short'
-    return first, time.perf_counter() - start, tokens
+    return first, time.perf_counter() - start, pause, tokens
 
 
 async def send(client, r, start, rate):
     await asyncio.sleep(max(0, r['arrival'] / rate - (time.perf_counter() - start)))
     sent = time.perf_counter() - start
-    first, latency, tokens = await ask(client, r['prompt'], r['max_tokens'])
-    return {'sent_s': sent, 'first_token_s': first, 'latency_s': latency, 'output_tokens': tokens}
+    first, latency, pause, tokens = await ask(client, r['prompt'], r['max_tokens'])
+    return {'sent_s': sent, 'first_token_s': first, 'latency_s': latency, 'longest_pause_s': pause, 'output_tokens': tokens}
 
 
 async def run(folder, rate):
@@ -67,7 +68,8 @@ async def run(folder, rate):
     summary = {'rate': rate, 'requests': len(results), 'total_s': total,
                'output_tok_s': sum(r['output_tokens'] for r in results) / total,
                'latency_p50': np.median(latency), 'latency_max': latency.max(),
-               'first_token_p50': np.median(first), 'first_token_max': first.max()}
+               'first_token_p50': np.median(first), 'first_token_max': first.max(),
+               'pause_p50': np.median([r['longest_pause_s'] for r in results])}
     os.makedirs(folder, exist_ok=True)
     json.dump({'summary': summary, 'requests': results}, open(f'{folder}/results.json', 'w'), indent=1)
     print(folder, ' '.join(f'{k}={v:.3g}' for k, v in summary.items()))

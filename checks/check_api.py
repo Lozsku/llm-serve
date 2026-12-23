@@ -51,7 +51,7 @@ except BadRequestError:
     check('client sees the error', True)
 
 # hang up in the middle of a long answer: the next person should not have to wait for it to finish
-with httpx.stream('POST', f'{URL}/completions', json={'prompt': 'Once', 'max_tokens': 2048, 'ignore_eos': True, 'stream': True}) as r:
+with httpx.stream('POST', f'{URL}/completions', json={'prompt': 'Once', 'max_tokens': 1500, 'ignore_eos': True, 'stream': True}) as r:
     lines = r.iter_lines()
     for _ in range(10):
         next(lines)

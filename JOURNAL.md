@@ -188,7 +188,7 @@ re-measures "one at a time" instead of reusing the old numbers.
 | About half the seats empty | 48-49% | Yes |
 | Step times 11 / 14 / 19 / 30 ms for 1 / 4 / 8 / 16 | 10.8 / 17.0 / 19.7 / 24.5 ms | Close for 1 and 8 |
 
-**Why was the ceiling lower than predicted?** Under load a step took about 30 ms, not 20. `bench/step_cost.py` changed one thing at
+**Why was the ceiling lower than predicted?** Under load a step took about 30 ms, not 20. `experiments/cp2-step-cost/step_cost.py` changed one thing at
 a time, always 8 people:
 
 | Batch of 8 | First token | Each step |
@@ -210,3 +210,31 @@ So the mask costs almost nothing, but **length does, and filler makes everyone a
 - **My prediction failed because the speed came from a test with short prompts.** Benchmarks need realistic lengths.
 
 **Checkpoint 2 done.** Next: checkpoint 3, continuous batching, which fills a seat the moment it is free.
+
+## Checkpoint 3: Continuous batching (2026-12-23)
+
+**Question:** how much is it worth to fill a seat the moment it is free?
+
+**How it works** (`engine.py`): a table with 8 seats. Every step writes one more token for everyone seated. Between steps,
+finished answers leave and the next people in line sit down. Each seat keeps its own length, so there is no filler. A
+newcomer's whole prompt is read in one go, and everyone else pauses while that happens.
+
+**A fair comparison:** `server.py 8 static` uses the same engine but lets nobody sit down until the table is empty. The two differ
+only in *when* people may sit down. The checkpoint 2 numbers came from an older engine, so static is measured again.
+
+**A limit:** the KV cache is reserved up front (1.9 GB), so with 8 seats each conversation can be at most 2,048 tokens. Checkpoint 4
+looks at memory properly.
+
+**Checks before measuring:**
+- `check_batch.py`: 16 mixed prompts share 4 seats, with people joining, leaving and being moved between seats. In fp32 on the CPU all
+  16 answers are identical to being alone.
+- In fp16 on the GPU, 13 of 16 are identical. The other 3 split where the top two choices were 0.016 to 0.031 apart. fp16 can only
+  represent steps of about 0.016 at that size, so those were ties that rounding decided. **The same question can get a slightly
+  different answer depending on who else is at the table.**
+- `check_api.py`: all 12 checks pass in both modes.
+
+**Predictions, written before running:**
+- **2/s:** continuous keeps up with the arrivals: about 130 tokens/s, median full answer about 2 s (static: about 6 s).
+- **4/s:** continuous reaches about 190 tokens/s, median about 5 s (static: about 115 tokens/s and 12 s).
+- **Seats:** static about half empty; continuous over 90% full while there is a line.
+- **The price:** a newcomer's prompt makes everyone pause. The longest pause in a typical answer is about 0.1 s, against 0.03 s for static.

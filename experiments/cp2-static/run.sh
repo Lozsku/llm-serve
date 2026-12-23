@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checkpoint 2: one at a time against batches of up to 8. One run at a time, a fresh server for each, about 7 minutes.
+# Checkpoint 2 measurements, kept as a record. Runs with the code of commit c7b7862, not with later versions.
 cd "$(dirname "$0")/.." || exit 1
 uv run -m bench.batch_size 2>&1 | grep batch
 run() {  # max batch, requests per second, repeat

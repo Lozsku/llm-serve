@@ -1,8 +1,9 @@
 """
-Checkpoint 2: static batching. Everyone waiting is answered together; whoever arrives later waits for the whole batch.
+Checkpoint 3: continuous batching. The moment an answer is finished, the next person in line takes the seat.
 
-    uv run server.py          # up to 8 at once; point any OpenAI client at http://127.0.0.1:8000/v1
-    uv run server.py 1        # one at a time, as in checkpoint 1
+    uv run server.py              # 8 seats; point any OpenAI client at http://127.0.0.1:8000/v1
+    uv run server.py 8 static     # as in checkpoint 2: nobody sits down until the whole table is done
+    uv run server.py 1            # one at a time
 """
 import asyncio
 import json
@@ -19,12 +20,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from tokenizers.decoders import DecodeStream
-from model import REPO, generate, load
+from engine import Engine
+from model import REPO, load
 
-MAX_LEN = 4096  # prompt + answer, in tokens
-MAX_BATCH = int(sys.argv[1]) if len(sys.argv) > 1 else 8
-MAX_CELLS = 16384  # rows x columns of one batch's KV cache, about 1.9 GB: keeps a batch of long prompts from running out of memory
+SEATS = int(sys.argv[1]) if len(sys.argv) > 1 else 8
+STATIC = 'static' in sys.argv
+MAX_LEN = min(4096, 16384 // SEATS)  # prompt + answer, in tokens; the whole KV cache is reserved up front, at most 1.9 GB
 model, tok = load()
+engine = Engine(model, SEATS, MAX_LEN)
 EOS = tok.token_to_id('<|im_end|>')
 gpu = ThreadPoolExecutor(1)  # only this thread touches the model, so two steps can never overlap
 
@@ -48,52 +51,64 @@ class Job:
 waiting, arrived = deque(), asyncio.Event()
 
 
-def next_batch():
-    """Take jobs from the front of the line, in order, while they fit."""
-    batch = []
-    while waiting and len(batch) < MAX_BATCH:
-        jobs = batch + [waiting[0]]
-        columns = max(len(j.ids) for j in jobs) + max(j.max_tokens for j in jobs)
-        if batch and len(jobs) * columns > MAX_CELLS:
-            break
-        job = waiting.popleft()
-        if not job.done:  # they may have hung up while in line
-            batch.append(job)
-    return batch
+def deliver(job, t):
+    """Pass one new token on to whoever asked, and notice when the answer is complete."""
+    if job.done:
+        return
+    if t == EOS and not job.ignore_eos:
+        return job.finish('stop')
+    job.n += 1
+    job.out.put_nowait(t)
+    if job.n == job.max_tokens:
+        job.finish('length')
 
 
 async def scheduler():
-    loop = asyncio.get_running_loop()
+    loop, seated, log = asyncio.get_running_loop(), [], None
+
+    def on_gpu(f, *args):
+        return loop.run_in_executor(gpu, f, *args)
+
     while True:
-        arrived.clear()
-        batch = next_batch()
-        if not batch:
-            await arrived.wait()
-            continue
-        start = time.perf_counter()
         try:
-            steps = generate(model, [j.ids for j in batch], max(j.max_tokens for j in batch), [j.temperature for j in batch])
-            while not all(j.done for j in batch):  # finished jobs keep their seat until the whole batch is done
-                for job, t in zip(batch, await loop.run_in_executor(gpu, next, steps)):
-                    if job.done:
-                        continue
-                    if t == EOS and not job.ignore_eos:
-                        job.finish('stop')
-                        continue
-                    job.n += 1
-                    job.out.put_nowait(t)
-                    if job.n == job.max_tokens:
-                        job.finish('length')
-            # how full was the batch? seats x steps is what the GPU computed, tokens is what anyone wanted
-            print(json.dumps({'start': round(start, 3), 'seconds': round(time.perf_counter() - start, 3), 'jobs': len(batch),
-                              'steps': max(j.n for j in batch), 'tokens': sum(j.n for j in batch), 'still_waiting': len(waiting),
-                              'prompt_tokens': sum(len(j.ids) for j in batch),
-                              'prompt_cells': len(batch) * max(len(j.ids) for j in batch)}), flush=True)
-        except Exception:  # one bad batch must not stop the server
+            # 1. leave: finished answers free their seats (static batching: only when everyone is finished)
+            if not STATIC or all(j.done for j in seated):
+                for seat in reversed(range(len(seated))):
+                    if seated[seat].done:
+                        await on_gpu(engine.leave, seat)
+                        seated[seat] = seated[-1]  # the engine moves the last person into the free seat; so do we
+                        seated.pop()
+            # 2. join: people in line take the free seats, in order of arrival (static batching: only at an empty table)
+            if not STATIC or not seated:
+                while waiting and len(seated) < SEATS:
+                    job = waiting.popleft()
+                    if not job.done:  # they may have hung up while in line
+                        log = log or {'start': time.perf_counter(), 'steps': 0, 'seat_steps': 0, 'tokens': 0, 'jobs': 0}
+                        log['jobs'] += 1
+                        seated.append(job)
+                        deliver(job, await on_gpu(engine.join, job.ids, job.temperature))
+            if not seated:
+                if log:  # how full was the table? One line each time it empties
+                    log['seconds'] = time.perf_counter() - log.pop('start')
+                    print(json.dumps(log), flush=True)
+                    log = None
+                arrived.clear()
+                if not waiting:
+                    await arrived.wait()
+                continue
+            # 3. step: one more token for everyone
+            if not all(j.done for j in seated):
+                live = sum(not j.done for j in seated)
+                log['steps'], log['seat_steps'], log['tokens'] = log['steps'] + 1, log['seat_steps'] + len(seated), log['tokens'] + live
+                for job, t in zip(seated, await on_gpu(engine.step)):
+                    deliver(job, t)
+        except Exception:  # one bad request must not stop the server
             traceback.print_exc()
-            for job in batch:
+            for job in seated:
                 if not job.done:
                     job.finish('error')
+            seated.clear()
+            engine.clear()
 
 
 @asynccontextmanager
@@ -109,7 +124,7 @@ app = FastAPI(title='llm-serve', lifespan=lifespan)
 class Options(BaseModel):
     """The OpenAI settings we support. Others are accepted and ignored."""
     model: str = REPO
-    max_tokens: int = Field(default=256, ge=1, le=2048)
+    max_tokens: int = Field(default=256, ge=1)
     temperature: float = Field(default=0.0, ge=0, le=2)  # 0 = always the most likely token
     stream: bool = False
     stream_options: dict | None = None

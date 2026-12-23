@@ -1,5 +1,5 @@
 """
-Why is a step slower under load than in batch_size.py? Batches of 8, changing one thing at a time: uv run -m bench.step_cost
+(Record: runs with the code of commit 37303b3, not later versions.) Why is a step slower under load than in batch_size.py? Batches of 8, changing one thing at a time: uv run -m bench.step_cost
 """
 import json
 import os

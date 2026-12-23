@@ -35,7 +35,7 @@ else:
         cache, x, pos, logits = model.new_cache(1, len(ref['ids']) + N), ref['ids'], 0, []
         with torch.inference_mode():
             for t in ref['new']:
-                logits.append(model(torch.tensor([x], device=mode), cache, pos)[0].float().cpu())
+                logits.append(model(torch.tensor([x], device=mode), cache, [pos])[0].float().cpu())
                 pos, x = pos + len(x), [t]
         logits = torch.stack(logits)
         same = (logits.argmax(-1) == ref['logits'].argmax(-1)).sum().item()

@@ -9,7 +9,8 @@ import random
 import time
 import httpx
 import numpy as np
-from model import generate, load
+from engine import generate
+from model import load
 
 URL, REPEATS, N = 'http://127.0.0.1:8000/v1/completions', 12, 128
 PROMPT = 'Once upon a time, there was a little robot who'
@@ -20,7 +21,7 @@ random.seed(1337)
 
 def direct(n=N):
     start = time.perf_counter()
-    return [time.perf_counter() - start for _ in generate(model, [tok.encode(PROMPT).ids], n)]
+    return [time.perf_counter() - start for _ in generate(model, tok.encode(PROMPT).ids, n)]
 
 
 def whole(n=N):
