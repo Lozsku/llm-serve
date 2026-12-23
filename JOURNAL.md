@@ -310,3 +310,45 @@ first words come **within 2 seconds**.
 | Memory budget, line of 8 | 8/s | 250 | 1.5 s (40% refused) | 55% |
 
 At 4/s the budget alone should make the line disappear: median full answer 3 s instead of 4.5 s.
+
+**At a glance:** without a limit, almost everyone waits too long. With one, people get an answer in time or an honest "try again".
+
+![192 people, with and without a limit on the line](docs/media/cp4-flood.gif)
+
+*(Each square is one person, drawn from the real results at 4x speed. Sharper version: [`cp4-flood.mp4`](docs/media/cp4-flood.mp4).)*
+
+![Waiting time by when people came](docs/media/cp4-waiting.png)
+
+![What happened to all 192 people](docs/media/cp4-outcomes.png)
+
+**Results** (`experiments/cp4-flood/`, code `42b1d75`, average of 2 repeats):
+
+| Server | Load | Tokens/s | Median first words | Longest wait for them | In time (2 s) | Refused |
+|---|---|---|---|---|---|---|
+| 8 seats, no limit | 4/s | 199 | 2.0 s | 4.0 s | 32 of 64 | 0 |
+| **Memory budget**, no limit | 4/s | 228 | **0.06 s** | 0.13 s | **64 of 64** | 0 |
+| 8 seats, no limit | 8/s | 210 | 16.9 s | 32.3 s | 15 of 192 (8%) | 0 |
+| Memory budget, no limit | 8/s | **264** | 8.6 s | 19.2 s | 36 of 192 (19%) | 0 |
+| Memory budget, **line of 8** | 8/s | 257 | **1.5 s** | **2.7 s** | **84 of 192 (44%)** | 82, each told within 3 ms |
+
+**Predictions:**
+
+| Prediction | Result | Right? |
+|---|---|---|
+| 8/s: 190 / 260 / 250 tokens/s | 210 / 264 / 257 | Yes, within 10% |
+| Median first words 17 / 9 / 1.5 s | 16.9 / 8.6 / 1.5 s | Yes |
+| In time: 15% / 25% / 55% | 8% / 19% / 44% | Too optimistic each time |
+| 40% refused | 43% | Yes |
+| 4/s: no line, median full answer 3 s | No line, 2.3 s | Yes, better |
+
+**What I learned:**
+- **Without a limit, a flood never ends for the people in it.** Each newcomer waits longer than the one before, and at the end 81 to 92% have
+  waited too long. The server looks busy and healthy while nearly everyone is unhappy.
+- **Saying no costs almost nothing** (257 against 264 tokens/s, inside the noise) and more than doubles the people served in time.
+- **A memory budget beats fixed seats:** the same 1.9 GB holds 21 of these conversations instead of 8, for 25% more tokens per second.
+- **More seats means slower words:** 13 tokens/s per person instead of 27. That is still faster than most people read, but it is the price.
+- **The pauses are growing:** with more people joining, the typical longest pause went from 0.09 to 0.14 s. Checkpoint 5 looks at that.
+
+**Not solved:** strict order of arrival means one huge conversation at the front can hold up small ones that would fit.
+
+**Checkpoint 4 done.** Next: checkpoint 5, not reading the same thing twice.

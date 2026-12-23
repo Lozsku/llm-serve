@@ -11,7 +11,8 @@ Same rule as [local-llm](https://github.com/Lozsku/local-llm): **change one thin
 | 1 | Streaming, in OpenAI's format | First words in 0.08 s instead of 1.1 s on a quiet server; no measurable API cost |
 | 2 | Static batching, up to 8 at once | 85 → 106 tokens/s and half the median wait at 2 requests/s, but 48% of seats sit empty |
 | 3 | **Continuous batching** | 106 → 191 tokens/s at 4 requests/s; median answer 12.6 → 4.5 s |
-| 4-8 | Overload, prefix cache, vLLM comparison, operations | [planned](docs/plan.md) |
+| 4 | Memory budget and a limit on the line | At 8 requests/s: first words within 2 s for 84 of 192 people instead of 15; the rest told at once to retry |
+| 5-8 | Prefix cache, vLLM comparison, operations | [planned](docs/plan.md) |
 
 ## Run it
 

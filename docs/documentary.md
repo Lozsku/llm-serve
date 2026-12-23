@@ -67,3 +67,19 @@ matched: the model had been torn between two words, and rounding tipped it.
 **Numbers for the screen.** 106 to 191 tokens per second · 12.6 s to 4.5 s · 44% to 98% of seats in use.
 
 **Visuals.** `cp3-seats.mp4` (the best clip so far) · `cp3-compare.png` · `cp3-timeline.png`
+
+## Chapter 4: The kindness of saying no
+
+**The hook.** 192 people show up at a laptop that can serve half of them. What is the kindest thing it can do?
+
+**What happened.** Letting everyone wait sounds fair. It meant that 8 in 10 waited too long, and the last ones 19 seconds. With a line of at
+most 8 people, the rest hear "try again" within 3 milliseconds, and more than twice as many people are served in time.
+
+**The surprise.** Saying no does not make the server slower. It does the same work, for people who are still there.
+
+**Behind the scenes.** The attack tests: 200 people at once, giant conversations, 20 people walking out together. Nothing broke. The only
+thing that failed was a test client that refused to try again.
+
+**Numbers for the screen.** 15 to 36 to 84 people in time, out of 192 · longest wait 32 s to 2.7 s · 21 conversations in the space of 8.
+
+**Visuals.** `cp4-flood.mp4` (the wall of red) · `cp4-waiting.png` · `cp4-outcomes.png`
