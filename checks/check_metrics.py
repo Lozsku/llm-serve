@@ -1,5 +1,5 @@
 """
-Do the numbers on /metrics match what really happened? Start a fresh server.py first, then:
+Do the numbers on /metrics match what really happened? Start server.py first, then:
 
     uv run --with prometheus-client python -m checks.check_metrics
 """
@@ -45,7 +45,8 @@ async def main():
         check('output tokens', new['llm_output_tokens_total',] >= 20 * len(served), new['llm_output_tokens_total',])
         prompt = served[0]['prompt_tokens']
         check('prompt tokens', new['llm_prompt_tokens_total',] == prompt * (len(served) + 1), new['llm_prompt_tokens_total',])
-        check('remembered', new['llm_remembered_tokens_total',] == (prompt - 1) * len(served), new['llm_remembered_tokens_total',])
+        check('remembered', new['llm_remembered_tokens_total',] in [(prompt - 1) * (len(served) + again) for again in (0, 1)],  # 1: known from an earlier run
+              new['llm_remembered_tokens_total',])
         check('first words timed once per person', new['llm_first_token_seconds_count',] == len(served) + 1)
         check('nobody left behind', after['llm_people_seated',] == after['llm_people_waiting',] == after['llm_cells_reserved',] == 0)
 
