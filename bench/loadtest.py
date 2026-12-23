@@ -3,6 +3,7 @@ Pretend to be many users. Every run replays the same requests (workload.json), s
 
     uv run -m bench.loadtest make                          # write workload.json (once)
     uv run -m bench.loadtest run experiments/name 0.5      # send 0.5 requests per second on average, save the results
+    uv run -m bench.loadtest run experiments/name 8 3      # a longer test: the same requests three times over
 """
 import asyncio
 import json
@@ -32,11 +33,14 @@ def make():
 
 
 async def ask(client, prompt, max_tokens):
-    """One streamed request, timed from the user's side: (first text, total, longest pause, output tokens)."""
+    """One streamed request, timed from the user's side: (first text, total, longest pause, output tokens).
+    None if the server says it is busy."""
     start, first, last, pause, tokens = time.perf_counter(), None, None, 0.0, 0
     body = {'prompt': prompt, 'max_tokens': max_tokens, 'ignore_eos': True, 'stream': True,
             'stream_options': {'include_usage': True}}
     async with client.stream('POST', URL, json=body) as response:
+        if response.status_code == 503:
+            return None
         response.raise_for_status()
         async for line in response.aiter_lines():
             if line.startswith('data: {'):
@@ -50,30 +54,40 @@ async def ask(client, prompt, max_tokens):
 async def send(client, r, start, rate):
     await asyncio.sleep(max(0, r['arrival'] / rate - (time.perf_counter() - start)))
     sent = time.perf_counter() - start
-    first, latency, pause, tokens = await ask(client, r['prompt'], r['max_tokens'])
+    answer = await ask(client, r['prompt'], r['max_tokens'])
+    if answer is None:
+        return {'sent_s': sent, 'refused_after_s': time.perf_counter() - start - sent}
+    first, latency, pause, tokens = answer
     return {'sent_s': sent, 'first_token_s': first, 'latency_s': latency, 'longest_pause_s': pause, 'output_tokens': tokens}
 
 
-async def run(folder, rate):
+PATIENCE = 2.0  # seconds: a chat feels broken if nothing appears for longer than this
+
+
+async def run(folder, rate, copies=1):
     requests = json.load(open('bench/workload.json'))
+    span = requests[-1]['arrival'] + 1
+    requests = [{**r, 'arrival': r['arrival'] + span * c} for c in range(copies) for r in requests]
     limits = httpx.Limits(max_connections=None)
     async with httpx.AsyncClient(timeout=600, limits=limits) as client:
         for r in requests[:3]:  # warm up: the GPU compiles its kernels on the first calls
             await ask(client, r['prompt'], 16)
         start = time.perf_counter()
-        results = await asyncio.gather(*(send(client, r, start, rate) for r in requests))
+        everyone = await asyncio.gather(*(send(client, r, start, rate) for r in requests))
         total = time.perf_counter() - start
+    results = [r for r in everyone if 'latency_s' in r]
     latency = np.array([r['latency_s'] for r in results])
     first = np.array([r['first_token_s'] for r in results])
-    summary = {'rate': rate, 'requests': len(results), 'total_s': total,
+    summary = {'rate': rate, 'requests': len(everyone), 'refused': len(everyone) - len(results), 'total_s': total,
+               'in_time': int((first <= PATIENCE).sum()),
                'output_tok_s': sum(r['output_tokens'] for r in results) / total,
                'latency_p50': np.median(latency), 'latency_max': latency.max(),
                'first_token_p50': np.median(first), 'first_token_max': first.max(),
                'pause_p50': np.median([r['longest_pause_s'] for r in results])}
     os.makedirs(folder, exist_ok=True)
-    json.dump({'summary': summary, 'requests': results}, open(f'{folder}/results.json', 'w'), indent=1)
+    json.dump({'summary': summary, 'requests': everyone}, open(f'{folder}/results.json', 'w'), indent=1)
     print(folder, ' '.join(f'{k}={v:.3g}' for k, v in summary.items()))
 
 
 if __name__ == '__main__':
-    make() if sys.argv[1] == 'make' else asyncio.run(run(sys.argv[2], float(sys.argv[3])))
+    make() if sys.argv[1] == 'make' else asyncio.run(run(sys.argv[2], float(sys.argv[3]), *map(int, sys.argv[4:])))

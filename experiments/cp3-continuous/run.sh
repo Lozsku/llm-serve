@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checkpoint 3: static against continuous batching, 8 seats. One run at a time, a fresh server for each, about 5 minutes.
+# Checkpoint 3 measurements, kept as a record. Runs with the code of commit 1d4cfb4, not with later versions.
 cd "$(dirname "$0")/.." || exit 1
 uv run -m bench.batch_size 2>&1 | grep batch
 run() {  # mode, requests per second, repeat

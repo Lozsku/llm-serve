@@ -280,3 +280,33 @@ At 2/s, 138 tokens/s is not the limit: it is all anyone asked for. The line neve
 - **Noise:** the second round at 4/s was 5 to 8% slower, probably heat. The effect here is ten times bigger.
 
 **Checkpoint 3 done.** Next: checkpoint 4, what happens when far too many people come.
+
+## Checkpoint 4: Surviving a flood (2026-12-23)
+
+**Question:** when far more people come than the server can handle, does it slow down, refuse, or crash?
+
+**Three changes:**
+1. **Memory is a shared budget** (1.9 GB) instead of 8 fixed seats. The table is as long as the longest conversation needs and has as many
+   seats as then fit: 32 short conversations, 21 of the workload's size, or 4 of the longest (4,096 tokens, up from 2,048).
+2. **The line has a limit** (8 people). After that, the answer is an immediate "busy, try again in 2 seconds" (HTTP 503).
+3. **Hanging up frees your place**, seated or in line, even when not streaming.
+
+**Checks before measuring:**
+- `check_batch.py`: the table grows and shrinks with people sitting at it. CPU: 16/16 answers identical to being alone. GPU: 14/16, the
+  other two at near ties (0.016 and 0.031 apart), as in checkpoint 3.
+- `check_flood.py`: 200 people at once get answers or "try again", nothing else. The largest conversations allowed mix with small ones
+  and stay inside the memory cap (peak 5.0 GB for the whole program). 20 people hanging up leave nothing behind. Afterwards the server gives the same answer as before.
+- `check_api.py`: 12/12, with a client that retries when told to.
+
+**How success is measured:** tokens per second can look great while everyone suffers. So this checkpoint also counts people whose
+first words come **within 2 seconds**.
+
+**Predictions, written before running** (8/s is about 2.5 times what 8 seats can handle; 192 requests):
+
+| Server | Load | Tokens/s | Median first words | In time |
+|---|---|---|---|---|
+| 8 seats, no limit | 8/s | 190 | 17 s | 15% |
+| Memory budget, no limit | 8/s | 260 | 9 s | 25% |
+| Memory budget, line of 8 | 8/s | 250 | 1.5 s (40% refused) | 55% |
+
+At 4/s the budget alone should make the line disappear: median full answer 3 s instead of 4.5 s.

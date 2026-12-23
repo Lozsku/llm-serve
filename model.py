@@ -85,11 +85,13 @@ class Qwen3(nn.Module):
         self.layers = nn.ModuleList(Block(c) for _ in range(c['num_hidden_layers']))
         self.norm = nn.RMSNorm(c['hidden_size'], eps=c['rms_norm_eps'])
 
-    def new_cache(self, batch, max_len):
+    def new_layer_cache(self, rows, columns):
         c, w = self.c, self.embed_tokens.weight
-        shape = (batch, c['num_key_value_heads'], max_len, c['head_dim'])
-        return [(torch.zeros(shape, dtype=w.dtype, device=w.device), torch.zeros(shape, dtype=w.dtype, device=w.device))
-                for _ in self.layers]
+        shape = (rows, c['num_key_value_heads'], columns, c['head_dim'])
+        return torch.zeros(shape, dtype=w.dtype, device=w.device), torch.zeros(shape, dtype=w.dtype, device=w.device)
+
+    def new_cache(self, rows, columns):
+        return [self.new_layer_cache(rows, columns) for _ in self.layers]
 
     def forward(self, ids, cache, lengths):
         """

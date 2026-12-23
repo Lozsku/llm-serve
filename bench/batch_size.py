@@ -12,14 +12,14 @@ from model import load
 SIZES, N, REPEATS = [1, 2, 4, 8, 16], 48, 4
 model, tok = load()
 prompt = tok.encode(json.load(open('bench/workload.json'))[3]['prompt']).ids
-engine = Engine(model, max(SIZES), len(prompt) + N)
+engine = Engine(model, max(SIZES), max(SIZES) * 256)
 random.seed(1337)
 runs = {b: [] for b in SIZES}
 for i in range(REPEATS + 1):  # the first round is a warm-up
     for b in random.sample(SIZES, len(SIZES)):
         start = time.perf_counter()
         for _ in range(b):
-            engine.join(prompt)
+            engine.join(prompt, N)
         joined = time.perf_counter()
         for _ in range(N):
             engine.step()

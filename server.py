@@ -1,13 +1,12 @@
 """
-Checkpoint 3: continuous batching. The moment an answer is finished, the next person in line takes the seat.
+Checkpoint 4: safe under a flood. Memory is a shared budget, the line has a limit, and hanging up frees your seat.
 
-    uv run server.py              # 8 seats; point any OpenAI client at http://127.0.0.1:8000/v1
-    uv run server.py 8 static     # as in checkpoint 2: nobody sits down until the whole table is done
-    uv run server.py 1            # one at a time
+    uv run server.py                         # point any OpenAI client at http://127.0.0.1:8000/v1
+    uv run server.py --seats 8 --line 1000   # as in checkpoint 3: 8 seats and (almost) no limit on the line
 """
+import argparse
 import asyncio
 import json
-import sys
 import time
 import traceback
 import uuid
@@ -16,18 +15,20 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from tokenizers.decoders import DecodeStream
 from engine import Engine
 from model import REPO, load
 
-SEATS = int(sys.argv[1]) if len(sys.argv) > 1 else 8
-STATIC = 'static' in sys.argv
-MAX_LEN = min(4096, 16384 // SEATS)  # prompt + answer, in tokens; the whole KV cache is reserved up front, at most 1.9 GB
+parser = argparse.ArgumentParser()
+parser.add_argument('--seats', type=int, default=32, help='most conversations at once, if memory allows')
+parser.add_argument('--line', type=int, default=8, help='most people waiting; anyone after that is told to try again')
+args = parser.parse_args()
+MAX_LEN = 4096  # prompt + answer, in tokens
 model, tok = load()
-engine = Engine(model, SEATS, MAX_LEN)
+engine = Engine(model, args.seats, cells=16384)  # 1.9 GB of KV cache
 EOS = tok.token_to_id('<|im_end|>')
 gpu = ThreadPoolExecutor(1)  # only this thread touches the model, so two steps can never overlap
 
@@ -71,22 +72,20 @@ async def scheduler():
 
     while True:
         try:
-            # 1. leave: finished answers free their seats (static batching: only when everyone is finished)
-            if not STATIC or all(j.done for j in seated):
-                for seat in reversed(range(len(seated))):
-                    if seated[seat].done:
-                        await on_gpu(engine.leave, seat)
-                        seated[seat] = seated[-1]  # the engine moves the last person into the free seat; so do we
-                        seated.pop()
-            # 2. join: people in line take the free seats, in order of arrival (static batching: only at an empty table)
-            if not STATIC or not seated:
-                while waiting and len(seated) < SEATS:
-                    job = waiting.popleft()
-                    if not job.done:  # they may have hung up while in line
-                        log = log or {'start': time.perf_counter(), 'steps': 0, 'seat_steps': 0, 'tokens': 0, 'jobs': 0}
-                        log['jobs'] += 1
-                        seated.append(job)
-                        deliver(job, await on_gpu(engine.join, job.ids, job.temperature))
+            # 1. leave: finished answers, and people who hung up, free their seats
+            for seat in reversed(range(len(seated))):
+                if seated[seat].done:
+                    await on_gpu(engine.leave, seat)
+                    seated[seat] = seated[-1]  # the engine moves the last person into the free seat; so do we
+                    seated.pop()
+            # 2. join: people in line sit down while there is room, strictly in order of arrival
+            while waiting and (waiting[0].done or engine.room(len(waiting[0].ids) + waiting[0].max_tokens)):
+                job = waiting.popleft()
+                if not job.done:  # they may have hung up while in line
+                    log = log or {'start': time.perf_counter(), 'steps': 0, 'tokens': 0, 'jobs': 0, 'most_seated': 0}
+                    seated.append(job)
+                    log['jobs'], log['most_seated'] = log['jobs'] + 1, max(log['most_seated'], len(seated))
+                    deliver(job, await on_gpu(engine.join, job.ids, job.max_tokens, job.temperature))
             if not seated:
                 if log:  # how full was the table? One line each time it empties
                     log['seconds'] = time.perf_counter() - log.pop('start')
@@ -98,8 +97,7 @@ async def scheduler():
                 continue
             # 3. step: one more token for everyone
             if not all(j.done for j in seated):
-                live = sum(not j.done for j in seated)
-                log['steps'], log['seat_steps'], log['tokens'] = log['steps'] + 1, log['seat_steps'] + len(seated), log['tokens'] + live
+                log['steps'], log['tokens'] = log['steps'] + 1, log['tokens'] + len(seated)
                 for job, t in zip(seated, await on_gpu(engine.step)):
                     deliver(job, t)
         except Exception:  # one bad request must not stop the server
@@ -150,11 +148,9 @@ def chat_prompt(messages):
     return turns + '<|im_start|>assistant\n<think>\n\n</think>\n\n'
 
 
-async def pieces(ids, r):
+async def pieces(job):
     """Yield (text, tokens so far, finish reason) as the model writes. Text can be '' when a character needs more tokens."""
-    job, decoder, n = Job(ids, r.max_tokens, r.temperature, r.ignore_eos), DecodeStream(skip_special_tokens=True), 0
-    waiting.append(job)
-    arrived.set()
+    decoder, n = DecodeStream(skip_special_tokens=True), 0
     try:
         while isinstance(t := await job.out.get(), int):
             n += 1
@@ -164,10 +160,22 @@ async def pieces(ids, r):
         job.done = True  # finished, or they hung up
 
 
-async def respond(prompt, r, chat):
+async def watch(request, job):
+    """Someone waiting for a whole answer can hang up too. (For streams, FastAPI stops `pieces` by itself.)"""
+    while not await request.is_disconnected():
+        await asyncio.sleep(0.1)
+    job.finish('gone')
+
+
+async def respond(prompt, r, chat, request):
     ids = tok.encode(prompt).ids
     if len(ids) + r.max_tokens > MAX_LEN:
         raise HTTPException(400, f'{len(ids)} prompt tokens + {r.max_tokens} max_tokens is over the limit of {MAX_LEN}')
+    if sum(not j.done for j in waiting) >= args.line:  # better a quick no than a wait nobody will sit through
+        raise HTTPException(503, 'the server is busy, please try again', headers={'Retry-After': '2'})
+    job = Job(ids, r.max_tokens, r.temperature, r.ignore_eos)
+    waiting.append(job)
+    arrived.set()
     base = {'id': f'cmpl-{uuid.uuid4().hex}', 'created': int(time.time()), 'model': REPO,
             'object': ('chat.completion' if chat else 'text_completion') + ('.chunk' if chat and r.stream else '')}
 
@@ -175,7 +183,9 @@ async def respond(prompt, r, chat):
         return {'prompt_tokens': len(ids), 'completion_tokens': n, 'total_tokens': len(ids) + n}
 
     if not r.stream:
-        parts = [p async for p in pieces(ids, r)]
+        watcher = asyncio.create_task(watch(request, job))
+        parts = [p async for p in pieces(job)]
+        watcher.cancel()
         text, (_, n, reason) = ''.join(p[0] for p in parts), parts[-1]
         if reason == 'error':
             raise HTTPException(500, 'the model failed on this request')
@@ -184,7 +194,7 @@ async def respond(prompt, r, chat):
 
     async def events():
         """Server-sent events: one `data: {...}` line per piece of text, then `data: [DONE]`."""
-        async for text, n, reason in pieces(ids, r):
+        async for text, n, reason in pieces(job):
             if text or reason:
                 body = {'delta': {'content': text} if text else {}} if chat else {'text': text}
                 yield f"data: {json.dumps({**base, 'choices': [{'index': 0, 'finish_reason': reason, **body}]})}\n\n"
@@ -196,13 +206,13 @@ async def respond(prompt, r, chat):
 
 
 @app.post('/v1/completions')
-async def completions(r: Completion):
-    return await respond(r.prompt, r, chat=False)
+async def completions(r: Completion, request: Request):
+    return await respond(r.prompt, r, False, request)
 
 
 @app.post('/v1/chat/completions')
-async def chat_completions(r: Chat):
-    return await respond(chat_prompt(r.messages), r, chat=True)
+async def chat_completions(r: Chat, request: Request):
+    return await respond(chat_prompt(r.messages), r, True, request)
 
 
 @app.get('/v1/models')

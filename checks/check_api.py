@@ -64,7 +64,8 @@ prompts = [f'{"Some context to vary the length. " * i}Count from {i} to {i + 5}:
 
 
 def answer(i):
-    r = client.completions.create(model=REPO, prompt=prompts[i], max_tokens=8 + 4 * (i % 4))
+    # retrying is what a client should do when the server says it is busy
+    r = client.with_options(max_retries=8).completions.create(model=REPO, prompt=prompts[i], max_tokens=8 + 4 * (i % 4))
     return r.choices[0].text, r.usage.completion_tokens
 
 
