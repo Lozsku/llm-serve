@@ -13,8 +13,9 @@ Same rule as [local-llm](https://github.com/Lozsku/local-llm): **change one thin
 | 3 | **Continuous batching** | 106 → 191 tokens/s at 4 requests/s; median answer 12.6 → 4.5 s |
 | 4 | Memory budget and a limit on the line | At 8 requests/s: first words within 2 s for 84 of 192 people instead of 15; the rest told at once to retry |
 | 5 | Remember what was read, read long prompts in pieces | Shared instructions at 3 requests/s: first words 0.24 s to 0.06 s, longest pause 0.34 s to 0.11 s |
+| 6 | Against vLLM on the same GPU (Kaggle T4) | Same memory, 192 people at once: 302 tokens/s against 628, **48% of vLLM**. It fits 1.44x more people and is 1.44x quicker per token |
 | 7 | Container, Kubernetes, live dashboard, failures on purpose | Killed, frozen, flooded, given a broken version: the dashboard shows it in 2 to 6 s and the service recovers by itself in at most 32 s |
-| 6, 8 | vLLM comparison on a Kaggle GPU, write-up | [planned](docs/plan.md) |
+| 8 | Demo and write-up | [planned](docs/plan.md) |
 
 ## Run it
 

@@ -103,7 +103,7 @@ comparison was unfair.
 
 ## Chapter 7: Break it on purpose
 
-(Chapter 6, the race against vLLM, comes later: it needs a rented-size GPU.)
+(Filmed before chapter 6, the race against vLLM.)
 
 **The hook.** What happens when you kill your own server while people are using it?
 
@@ -118,3 +118,18 @@ The dashboard had been running for one minute and had already found a real bug.
 **Numbers for the screen.** 7 s, 32 s, 20 s, 0 s · 4.0 GB to 3.4 GB · the dashboard names the trouble after 2 to 6 seconds.
 
 **Visuals.** `cp7-failures.mp4` · `cp7-dashboard.png` (the real Grafana)
+
+## Chapter 6: The race
+
+**The hook.** A few hundred lines of Python against vLLM, a server used all over the world. Same GPU, same model, 192 people at once.
+
+**What happened.** vLLM answers everyone in 18.5 seconds. The small server needs 38.5. It loses, at about half the speed, and we can say exactly where.
+
+**The surprise.** Take away vLLM's compiled code and give it one person: now it is the slower one, 27 tokens per second against 38.
+
+**Behind the scenes.** The free GPU was guarded by a phone check, a queue of 18 minutes, and a notebook that once stopped halfway without a word.
+The predictions for the busy tests were three times too high for vLLM.
+
+**Numbers for the screen.** 302 against 628 tokens per second · 19 against 28 people at once · 64 against 45 ms per token · 13 s against 148 s to start.
+
+**Visuals.** `cp6-race.mp4` (two walls turning green) · `cp6-why.png` (the gap in two halves) · `cp6-speed.png`

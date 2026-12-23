@@ -511,7 +511,7 @@ times are examples, not averages. "Broken answers" was never set off. The Mac wa
 
 **Checkpoint 7 done.** Next: checkpoint 6 on Kaggle.
 
-## Checkpoint 6: Against vLLM (notebook built 2026-12-23, not run yet)
+## Checkpoint 6: Against vLLM (2026-12-23)
 
 **Question:** on the same GPU, how close does this small server get to vLLM, and where does the difference come from?
 
@@ -524,7 +524,7 @@ in separate environments with the same PyTorch, checks our answers against Huggi
 |---|---|
 | ours | 32 seats, 16,384 cells for conversations, 4,096 for remembered text |
 | vllm-equal | the same total memory (2.3 GB) and at most 32 people at once |
-| vllm-eager | the same, without its recorded GPU programs (CUDA graphs) |
+| vllm-eager | the same, with nothing compiled: no `torch.compile` and no recorded GPU programs (CUDA graphs) |
 | vllm-default | as people really use it: most of the GPU's memory |
 
 **Five tests for each:** one person alone, mixed requests at 4/s, 192 at once, shared instructions at 4/s, 64 of those at once. How busy the GPU is gets
@@ -544,3 +544,65 @@ start is reported and skipped. vLLM itself can only be tested on Kaggle.
 | 64 at once, shared instructions | 300 | 1,500 | 1,200 | 1,800 |
 
 At 4/s both should keep up, with first words in under 0.1 s. I expect about a quarter to a third of vLLM's speed when it is full.
+
+**At a glance:** 192 people ask at the same moment. Red is waiting, yellow is being answered, green is done.
+
+![llm-serve against vLLM, 192 people at once](docs/media/cp6-race.gif)
+
+*(Drawn from the real results, first round, at 3x speed. Sharper version: [`cp6-race.mp4`](docs/media/cp6-race.mp4).)*
+
+![Tokens per second, four servers](docs/media/cp6-speed.png)
+
+**Checks on the Kaggle GPU:** `check_model.py` 72 of 72 tokens the same as Hugging Face's model. `check_batch.py` 20 of 21; the other answer changes at a near tie
+(0.016 apart), the kind seen before. All four servers gave the same 8 sample answers, word for word.
+
+**Results** (`experiments/cp6-vllm/`, tokens per second, first / second round; no request failed or was refused):
+
+| Test | ours | vllm-equal | vllm-eager | vllm-default |
+|---|---|---|---|---|
+| One person alone | 39 / 38 | 120 / 122 | 26 / 27 | 119 / 121 |
+| Mixed, 4 per second | 232 / 229 | 277 / 277 | 220 / 220 | 276 / 277 |
+| 192 at once | 299 / 304 | 622 / 635 | 536 / 560 | 739 / 746 |
+| Shared instructions, 4 per second | 177 / 176 | 220 / 219 | 189 / 189 | 220 / 219 |
+| 64 at once, shared instructions | 197 / 195 | 327 / 322 | 294 / 292 | 348 / 347 |
+| Typical wait for the first words, 192 at once | 16.2 / 16.3 s | 7.2 / 6.9 s | 7.1 / 7.0 s | 2.6 / 2.5 s |
+| Ready after starting (first round) | 13 s | 148 s | 87 s | 139 s |
+
+**With the same memory, this server reaches 48% of vLLM's speed when full, and 32% for one person alone.** Against vLLM with all the memory it is 41% when full.
+
+**Predictions:**
+
+| Prediction | Result | Right? |
+|---|---|---|
+| Alone: 45 / 120 / 60 / 120 | 38 / 121 / 27 / 120 | vLLM yes; ours a little lower; eager **less than half** of what I expected |
+| 192 at once: 500 / 1,800 / 1,400 / 2,500 | 302 / 628 / 548 / 743 | **No**, much too high for everyone |
+| 64 at once, shared: 300 / 1,500 / 1,200 / 1,800 | 196 / 325 / 293 / 347 | **No**, much too high for everyone |
+| A quarter to a third of vLLM when full | about half | **No**, better than expected |
+| At 4/s both keep up, first words under 0.1 s | first words 0.06 to 0.07 s for ours, 0.05 to 0.08 s for vllm-equal | Yes, but our answers take 2 to 3.4 s where vLLM needs 0.5 to 1.1 s |
+
+**Where the gap comes from, when full with the same memory:**
+
+![People at once, times speed per token](docs/media/cp6-why.png)
+
+vLLM is 2.1 times faster, and that is two equal halves: 1.44 times more people at once, and 1.44 times less time per token for each of them.
+- **People at once: 19 against 28.** Our table gives everyone as many cells as the longest conversation needs. vLLM hands out memory in small blocks,
+  as each person needs them, and reaches its limit of 32. This is the cost of the simple table from checkpoint 4, now with a number.
+- **Time per token: 64 ms against 45 ms.** That includes the moments when everybody waits for a newcomer's prompt to be read. I did not measure how much is that and how much is the model itself.
+
+**What I learned:**
+- **For one person, compiling is everything.** With nothing compiled, vLLM falls from 121 to 27 tokens/s, slower than our 38. When full it only
+  falls from 628 to 548: with many people, each step has enough work for the GPU to matter more than the overhead.
+- **The GPU is mostly idle for one person:** 37% busy with ours, 29% with eager vLLM, 84 to 92% with compiled vLLM. That fits a GPU waiting for
+  Python to send the next small job. I have not proven it with a profiler.
+- **More memory buys shorter lines more than speed.** vLLM with six times the memory in use is 18% faster when full, but the first words come after 2.5 s instead of 7.
+  The price: each answer is written three times slower (about 123 ms per token against 45).
+
+**Not fair in every way:** vLLM starts 6 to 11 times slower than ours because it prepares all this, and it supports hundreds of models. The equal-memory test holds the
+conversation memory equal, not the total: the GPU showed 3.9 to 4.9 GB for ours and 3.8 to 4.0 GB for vLLM. Only one small model, on one old GPU.
+
+**A mistake in the plan:** I described `--enforce-eager` as "without recorded GPU programs". vLLM's log says it also turns off `torch.compile`, so the
+two cannot be told apart here.
+
+**If I continued:** memory in blocks first (up to 1.44x when full), then compiled steps (the most for a single person).
+
+**Checkpoint 6 done.** Next: checkpoint 8, the demo and the write-up.

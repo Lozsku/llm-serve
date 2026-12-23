@@ -1,0 +1,68 @@
+# TYPE llm_requests_total counter
+llm_requests_total{result="stop"} 0
+llm_requests_total{result="length"} 27
+llm_requests_total{result="gone"} 0
+llm_requests_total{result="error"} 0
+llm_requests_total{result="refused"} 0
+llm_requests_total{result="too_long"} 0
+# TYPE llm_output_tokens_total counter
+llm_output_tokens_total 1488
+# TYPE llm_prompt_tokens_total counter
+llm_prompt_tokens_total 4871
+# TYPE llm_remembered_tokens_total counter
+llm_remembered_tokens_total 0
+# TYPE llm_first_token_seconds histogram
+llm_first_token_seconds_bucket{le="0.05"} 25
+llm_first_token_seconds_bucket{le="0.1"} 26
+llm_first_token_seconds_bucket{le="0.25"} 26
+llm_first_token_seconds_bucket{le="0.5"} 27
+llm_first_token_seconds_bucket{le="1"} 27
+llm_first_token_seconds_bucket{le="2"} 27
+llm_first_token_seconds_bucket{le="5"} 27
+llm_first_token_seconds_bucket{le="10"} 27
+llm_first_token_seconds_bucket{le="30"} 27
+llm_first_token_seconds_bucket{le="60"} 27
+llm_first_token_seconds_bucket{le="+Inf"} 27
+llm_first_token_seconds_sum 1.352090520999809
+llm_first_token_seconds_count 27
+# TYPE llm_request_seconds histogram
+llm_request_seconds_bucket{le="0.5"} 7
+llm_request_seconds_bucket{le="1"} 17
+llm_request_seconds_bucket{le="2"} 20
+llm_request_seconds_bucket{le="5"} 27
+llm_request_seconds_bucket{le="10"} 27
+llm_request_seconds_bucket{le="20"} 27
+llm_request_seconds_bucket{le="30"} 27
+llm_request_seconds_bucket{le="60"} 27
+llm_request_seconds_bucket{le="120"} 27
+llm_request_seconds_bucket{le="300"} 27
+llm_request_seconds_bucket{le="+Inf"} 27
+llm_request_seconds_sum 39.11009387799959
+llm_request_seconds_count 27
+# TYPE llm_step_seconds histogram
+llm_step_seconds_bucket{le="0.01"} 0
+llm_step_seconds_bucket{le="0.02"} 0
+llm_step_seconds_bucket{le="0.05"} 1460
+llm_step_seconds_bucket{le="0.1"} 1461
+llm_step_seconds_bucket{le="0.2"} 1461
+llm_step_seconds_bucket{le="0.5"} 1461
+llm_step_seconds_bucket{le="1"} 1461
+llm_step_seconds_bucket{le="2"} 1461
+llm_step_seconds_bucket{le="5"} 1461
+llm_step_seconds_bucket{le="+Inf"} 1461
+llm_step_seconds_sum 37.696002085005375
+llm_step_seconds_count 1461
+# TYPE llm_people_seated gauge
+llm_people_seated 0
+# TYPE llm_people_waiting gauge
+llm_people_waiting 0
+# TYPE llm_seconds_without_progress gauge
+llm_seconds_without_progress 0.0
+# TYPE llm_started_seconds gauge
+llm_started_seconds 1798029754.1523802
+# TYPE llm_cells_reserved gauge
+llm_cells_reserved 0
+# TYPE llm_cells_total gauge
+llm_cells_total 16384
+# TYPE llm_prefix_cells_used gauge
+llm_prefix_cells_used 3781

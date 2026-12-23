@@ -27,7 +27,7 @@ equal = [*vllm, '--max-num-seqs', '32', '--kv-cache-memory-bytes', str(BUDGET)]
 SERVERS = {
     'ours': [f'{OURS}/bin/python', 'server.py', '--line', '100000', '--seats', '32', '--cells', str(CELLS), '--prefix', str(PREFIX)],
     'vllm-equal': equal,  # the same memory and the same number of people at once as ours
-    'vllm-eager': [*equal, '--enforce-eager'],  # without its recorded GPU programs: what are those worth?
+    'vllm-eager': [*equal, '--enforce-eager'],  # nothing compiled (no torch.compile, no recorded GPU programs): what is that worth?
     'vllm-default': vllm,  # as people really use it: most of the GPU's memory
 }
 RUNS = {  # name: requests per second (0 = one at a time), copies, workload
