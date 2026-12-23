@@ -20,7 +20,7 @@ random.seed(1337)
 
 def direct(n=N):
     start = time.perf_counter()
-    return [time.perf_counter() - start for _ in generate(model, tok.encode(PROMPT).ids, n)]
+    return [time.perf_counter() - start for _ in generate(model, [tok.encode(PROMPT).ids], n)]
 
 
 def whole(n=N):

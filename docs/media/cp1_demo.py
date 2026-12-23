@@ -11,8 +11,8 @@ import httpx
 from PIL import Image, ImageDraw, ImageFont
 
 URL = 'http://127.0.0.1:8000/v1/chat/completions'
-QUESTION = 'Write a three-paragraph story about a small robot who finds a lighthouse.'
-FPS, W, H = 25, 1280, 640
+QUESTION = 'Write a two-paragraph story about a small robot who finds a lighthouse.'
+FPS, W, H = 25, 1280, 720
 BG, PANEL, INK, DIM, AMBER = '#0d1117', '#161b22', '#e6edf3', '#8b949e', '#fbbf24'
 MENLO = '/System/Library/Fonts/Menlo.ttc'
 big, body, small = (ImageFont.truetype(MENLO, s) for s in (26, 16, 17))
@@ -62,6 +62,7 @@ def frame(t):
             d.text((x + 24, 140 + i * 22), line, font=body, fill=INK if arrived else DIM)
     d.text((40, H - 34), 'Two real requests to llm-serve on a MacBook Air (Qwen3-0.6B), replayed side by side at real speed',
            font=small, fill=DIM)
+    assert 140 + len(lines) * 22 < H - 50, 'the answer does not fit in its panel'
     return img
 
 

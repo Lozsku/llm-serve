@@ -4,6 +4,7 @@ Does the server behave like OpenAI's? Start server.py first, then:
     uv run --with openai -m checks.check_api
 """
 import time
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 import httpx
 from openai import BadRequestError, OpenAI
@@ -57,4 +58,19 @@ with httpx.stream('POST', f'{URL}/completions', json={'prompt': 'Once', 'max_tok
 start = time.perf_counter()
 client.completions.create(model=REPO, prompt='Hi', max_tokens=1)
 check('hanging up frees the server', time.perf_counter() - start < 1, f'{time.perf_counter() - start:.2f} s')
+
+# many at once: everyone gets their own answer, the same as when alone (greedy, so answers are repeatable)
+prompts = [f'{"Some context to vary the length. " * i}Count from {i} to {i + 5}:' for i in range(12)]
+
+
+def answer(i):
+    r = client.completions.create(model=REPO, prompt=prompts[i], max_tokens=8 + 4 * (i % 4))
+    return r.choices[0].text, r.usage.completion_tokens
+
+
+alone = [answer(i) for i in range(12)]
+with ThreadPoolExecutor(12) as pool:
+    crowd = list(pool.map(answer, range(12)))
+same = sum(a == b for a, b in zip(alone, crowd))
+check('12 at once: same answers as alone', same == 12, f'{same}/12')
 print('all good')

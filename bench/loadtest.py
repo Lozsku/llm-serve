@@ -14,7 +14,7 @@ import httpx
 import numpy as np
 
 URL = 'http://127.0.0.1:8000/v1/completions'
-N = 24  # requests per run
+N = 64  # requests per run (24 in checkpoints 0 and 1; the first 24 are the same)
 TOPICS = ['a lighthouse', 'the ocean', 'a lost key', 'volcanoes', 'a small robot', 'the moon', 'bread', 'an old train']
 
 

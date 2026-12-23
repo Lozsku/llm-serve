@@ -34,7 +34,7 @@ class Attention(nn.Module):
         self.q_norm = nn.RMSNorm(self.hs, eps=c['rms_norm_eps'])
         self.k_norm = nn.RMSNorm(self.hs, eps=c['rms_norm_eps'])
 
-    def forward(self, x, cos, sin, cache, pos):
+    def forward(self, x, cos, sin, cache, pos, mask):
         B, T, _ = x.shape
         q = self.q_norm(self.q_proj(x).view(B, T, self.n_head, self.hs)).transpose(1, 2)
         k = self.k_norm(self.k_proj(x).view(B, T, self.n_kv, self.hs)).transpose(1, 2)
@@ -45,8 +45,7 @@ class Attention(nn.Module):
         k, v = keys[:, :, :pos + T], values[:, :, :pos + T]
         # each key/value head is shared by several query heads (GQA)
         k, v = [a.repeat_interleave(self.n_head // self.n_kv, dim=1) for a in (k, v)]
-        assert T == 1 or pos == 0, 'the prompt goes in whole; after that, one token at a time'
-        y = F.scaled_dot_product_attention(q, k, v, is_causal=T > 1)
+        y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask, is_causal=mask is None and T > 1)
         return self.o_proj(y.transpose(1, 2).reshape(B, T, -1))
 
 
@@ -69,8 +68,8 @@ class Block(nn.Module):
         self.post_attention_layernorm = nn.RMSNorm(c['hidden_size'], eps=c['rms_norm_eps'])
         self.mlp = MLP(c)
 
-    def forward(self, x, cos, sin, cache, pos):
-        x = x + self.self_attn(self.input_layernorm(x), cos, sin, cache, pos)
+    def forward(self, x, cos, sin, cache, pos, mask):
+        x = x + self.self_attn(self.input_layernorm(x), cos, sin, cache, pos, mask)
         return x + self.mlp(self.post_attention_layernorm(x))
 
 
@@ -88,16 +87,28 @@ class Qwen3(nn.Module):
         return [(torch.zeros(shape, dtype=w.dtype, device=w.device), torch.zeros(shape, dtype=w.dtype, device=w.device))
                 for _ in self.layers]
 
-    def forward(self, ids, cache, pos):
-        """Logits for the token after the last one in `ids`, which start at position `pos`."""
-        x = self.embed_tokens(ids)
+    def forward(self, ids, cache, pos, pad=None):
+        """
+        Logits for the token after the last one in each row of `ids`, which start at column `pos` of the cache.
+        `pad` says how many filler tokens each row starts with (None: no filler anywhere).
+        """
+        B, T = ids.shape
+        assert T == 1 or pos == 0, 'the prompt goes in whole; after that, one token at a time'
+        columns, mask = torch.arange(pos + T, device=ids.device), None
+        positions = columns[None, pos:]
+        if pad is not None:
+            positions = (positions - pad[:, None]).clamp(min=0)  # the first real token is at position 0
+            query = columns[pos:, None]
+            # look only at real tokens in the past; filler looks at itself, because looking at nothing gives NaN
+            mask = (((columns >= pad[:, None])[:, None] & (columns <= query)) | (columns == query))[:, None]
         hs = self.c['head_dim']
         freqs = 1.0 / self.c['rope_theta'] ** (torch.arange(0, hs, 2, device=ids.device).float() / hs)
-        angles = torch.arange(pos, pos + ids.shape[1], device=ids.device).float()[:, None] * freqs
+        angles = positions[:, None, :, None].float() * freqs
         angles = torch.cat((angles, angles), dim=-1)
+        x = self.embed_tokens(ids)
         cos, sin = angles.cos().to(x.dtype), angles.sin().to(x.dtype)
         for layer, kv in zip(self.layers, cache):
-            x = layer(x, cos, sin, kv, pos)
+            x = layer(x, cos, sin, kv, pos, mask)
         return self.norm(x[:, -1]) @ self.embed_tokens.weight.T  # input and output share one embedding table
 
 
@@ -115,16 +126,23 @@ def load(device=None, dtype=torch.float16):
 
 
 @torch.inference_mode()
-def generate(model, ids, max_tokens, temperature=0.0):
-    """Answer one prompt (a list of token ids), yielding one token id at a time. Temperature 0 is greedy."""
-    device = model.embed_tokens.weight.device
-    cache = model.new_cache(1, len(ids) + max_tokens)
-    x, pos = torch.tensor([ids], device=device), 0
+def generate(model, prompts, max_tokens, temperatures=None):
+    """
+    Answer several prompts (lists of token ids) together, yielding one new token id per prompt at each step.
+    Shorter prompts get filler in front, so they all end in the same column. Temperature 0 is greedy.
+    """
+    device, longest = model.embed_tokens.weight.device, max(map(len, prompts))
+    pads = [longest - len(p) for p in prompts]
+    pad = torch.tensor(pads, device=device) if any(pads) else None
+    temperatures = torch.tensor(temperatures or [0.0] * len(prompts), device=device)[:, None]
+    sampling = bool((temperatures > 0).any())
+    cache = model.new_cache(len(prompts), longest + max_tokens)
+    x, pos = torch.tensor([[0] * n + p for n, p in zip(pads, prompts)], device=device), 0
     for _ in range(max_tokens):
-        logits = model(x, cache, pos)
+        logits = model(x, cache, pos, pad)
         pos += x.shape[1]
-        if temperature == 0:
-            x = logits.argmax(-1, keepdim=True)
-        else:
-            x = torch.multinomial(torch.softmax(logits.float() / temperature, -1), 1)
-        yield x.item()  # .item() waits for the GPU, so timings taken here are real
+        x = logits.argmax(-1, keepdim=True)
+        if sampling:
+            odds = torch.softmax(logits.float() / temperatures.clamp(min=0.01), -1)
+            x = torch.where(temperatures > 0, torch.multinomial(odds, 1), x)
+        yield x[:, 0].tolist()  # waits for the GPU, so timings taken here are real

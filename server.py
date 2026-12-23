@@ -1,13 +1,19 @@
 """
-Checkpoint 1: answers stream word by word, in OpenAI's format. Still one request at a time.
+Checkpoint 2: static batching. Everyone waiting is answered together; whoever arrives later waits for the whole batch.
 
-    uv run server.py          # http://127.0.0.1:8000/docs, or point any OpenAI client at http://127.0.0.1:8000/v1
+    uv run server.py          # up to 8 at once; point any OpenAI client at http://127.0.0.1:8000/v1
+    uv run server.py 1        # one at a time, as in checkpoint 1
 """
 import asyncio
 import json
+import sys
 import time
+import traceback
 import uuid
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
@@ -16,11 +22,88 @@ from tokenizers.decoders import DecodeStream
 from model import REPO, generate, load
 
 MAX_LEN = 4096  # prompt + answer, in tokens
-app = FastAPI(title='llm-serve')
+MAX_BATCH = int(sys.argv[1]) if len(sys.argv) > 1 else 8
+MAX_CELLS = 16384  # rows x columns of one batch's KV cache, about 1.9 GB: keeps a batch of long prompts from running out of memory
 model, tok = load()
 EOS = tok.token_to_id('<|im_end|>')
-one_at_a_time = asyncio.Lock()  # the whole "scheduler": first come, first served
-gpu = ThreadPoolExecutor(1)     # only this thread touches the model, so two steps can never overlap
+gpu = ThreadPoolExecutor(1)  # only this thread touches the model, so two steps can never overlap
+
+
+@dataclass
+class Job:
+    """One request, from arriving to its last token."""
+    ids: list
+    max_tokens: int
+    temperature: float
+    ignore_eos: bool
+    out: asyncio.Queue = field(default_factory=asyncio.Queue)  # token ids, then a finish reason ('stop', 'length' or 'error')
+    n: int = 0
+    done: bool = False
+
+    def finish(self, reason):
+        self.done = True
+        self.out.put_nowait(reason)
+
+
+waiting, arrived = deque(), asyncio.Event()
+
+
+def next_batch():
+    """Take jobs from the front of the line, in order, while they fit."""
+    batch = []
+    while waiting and len(batch) < MAX_BATCH:
+        jobs = batch + [waiting[0]]
+        columns = max(len(j.ids) for j in jobs) + max(j.max_tokens for j in jobs)
+        if batch and len(jobs) * columns > MAX_CELLS:
+            break
+        job = waiting.popleft()
+        if not job.done:  # they may have hung up while in line
+            batch.append(job)
+    return batch
+
+
+async def scheduler():
+    loop = asyncio.get_running_loop()
+    while True:
+        arrived.clear()
+        batch = next_batch()
+        if not batch:
+            await arrived.wait()
+            continue
+        start = time.perf_counter()
+        try:
+            steps = generate(model, [j.ids for j in batch], max(j.max_tokens for j in batch), [j.temperature for j in batch])
+            while not all(j.done for j in batch):  # finished jobs keep their seat until the whole batch is done
+                for job, t in zip(batch, await loop.run_in_executor(gpu, next, steps)):
+                    if job.done:
+                        continue
+                    if t == EOS and not job.ignore_eos:
+                        job.finish('stop')
+                        continue
+                    job.n += 1
+                    job.out.put_nowait(t)
+                    if job.n == job.max_tokens:
+                        job.finish('length')
+            # how full was the batch? seats x steps is what the GPU computed, tokens is what anyone wanted
+            print(json.dumps({'start': round(start, 3), 'seconds': round(time.perf_counter() - start, 3), 'jobs': len(batch),
+                              'steps': max(j.n for j in batch), 'tokens': sum(j.n for j in batch), 'still_waiting': len(waiting),
+                              'prompt_tokens': sum(len(j.ids) for j in batch),
+                              'prompt_cells': len(batch) * max(len(j.ids) for j in batch)}), flush=True)
+        except Exception:  # one bad batch must not stop the server
+            traceback.print_exc()
+            for job in batch:
+                if not job.done:
+                    job.finish('error')
+
+
+@asynccontextmanager
+async def lifespan(app):
+    task = asyncio.create_task(scheduler())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title='llm-serve', lifespan=lifespan)
 
 
 class Options(BaseModel):
@@ -54,16 +137,16 @@ def chat_prompt(messages):
 
 async def pieces(ids, r):
     """Yield (text, tokens so far, finish reason) as the model writes. Text can be '' when a character needs more tokens."""
-    loop, decoder, n = asyncio.get_running_loop(), DecodeStream(skip_special_tokens=True), 0
-    async with one_at_a_time:
-        tokens = generate(model, ids, r.max_tokens, r.temperature)
-        while (t := await loop.run_in_executor(gpu, next, tokens, None)) is not None:
-            if t == EOS and not r.ignore_eos:
-                yield '', n, 'stop'
-                return
+    job, decoder, n = Job(ids, r.max_tokens, r.temperature, r.ignore_eos), DecodeStream(skip_special_tokens=True), 0
+    waiting.append(job)
+    arrived.set()
+    try:
+        while isinstance(t := await job.out.get(), int):
             n += 1
             yield decoder.step(tok, t) or '', n, None
-        yield '', n, 'length'
+        yield '', n, t
+    finally:
+        job.done = True  # finished, or they hung up
 
 
 async def respond(prompt, r, chat):
@@ -79,6 +162,8 @@ async def respond(prompt, r, chat):
     if not r.stream:
         parts = [p async for p in pieces(ids, r)]
         text, (_, n, reason) = ''.join(p[0] for p in parts), parts[-1]
+        if reason == 'error':
+            raise HTTPException(500, 'the model failed on this request')
         body = {'message': {'role': 'assistant', 'content': text}} if chat else {'text': text}
         return {**base, 'choices': [{'index': 0, 'finish_reason': reason, **body}], 'usage': usage(n)}
 

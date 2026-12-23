@@ -130,3 +130,27 @@ shuffling the order and running a short untimed request first.
 **Tidied up:** checks are now in `checks/`, speed tests in `bench/`. `model.py` and `server.py` stay at the top.
 
 **Checkpoint 1 done.** Next: checkpoint 2, answering several people at once.
+
+## Checkpoint 2: Static batching (2026-12-23)
+
+**Question:** how much faster is answering several people together, and who pays for it?
+
+**How it works:** when the GPU is free, everyone waiting (up to 8) becomes one batch. Each step writes one more token for every
+person in it. Short prompts get filler in front so all prompts end in the same place. New arrivals wait until the **whole**
+batch is finished, even if some of its answers ended long ago and their seats are empty.
+
+**Checks before measuring:**
+- `check_batch.py`, 8 mixed prompts (34 to 435 tokens), each alone and then together: same top token 192/192 on CPU (largest
+  logit difference 0.0001) and on the GPU (0.055).
+- `check_api.py`: 12 people at once get exactly the answers they get alone (12/12); all earlier checks still pass.
+
+**A longer test:** the workload grows from 24 to 64 requests (3,840 output tokens; the first 24 are the same). So checkpoint 2
+re-measures "one at a time" instead of reusing the old numbers.
+
+**Predictions, written before running:**
+- **Each extra seat is cheap** (`bench/batch_size.py`): a step takes about 11 ms for 1, 14 ms for 4, 19 ms for 8, 30 ms for 16. So
+  90 / 285 / 420 / 530 tokens/s.
+- **One at a time, 2/s:** still about 82 tokens/s. The test is longer, so the line is too: median about 12 s.
+- **Batches of 8, 2/s:** about 130 tokens/s and a median of about 4 s.
+- **Batches of 8, 4/s:** the new ceiling, about 140 tokens/s. That is far below 420, because answers have mixed lengths and the
+  whole batch waits for the longest: I expect **about half the seats to be empty** on average.
