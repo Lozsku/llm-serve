@@ -3,19 +3,32 @@
 An LLM inference server built from scratch: an OpenAI-style streaming API with continuous batching and a prefix cache.
 Same rule as [local-llm](https://github.com/Lozsku/local-llm): **change one thing, measure it, write down what I learn.**
 
-![Requests waiting in line at the naive server](docs/media/cp0-timeline.png)
+![The same question answered all at once and streamed](docs/media/cp1-streaming.gif)
 
 | # | Checkpoint | Result |
 |---|---|---|
 | 0 | Naive server, one request at a time | 81 tokens/s at most; 6.5 s median wait at 2 requests/s |
-| 1-8 | Streaming, batching, prefix cache, vLLM comparison, operations | [planned](docs/plan.md) |
+| 1 | Streaming, in OpenAI's format | First words in 0.08 s instead of 1.1 s on a quiet server; no measurable API cost |
+| 2-8 | Batching, prefix cache, vLLM comparison, operations | [planned](docs/plan.md) |
 
 ## Run it
 
 ```bash
-uv sync                                            # everything installs into this folder's .venv
-uv run server.py                                   # http://127.0.0.1:8000/docs
-uv run loadtest.py run experiments/my-run 1        # in a second terminal: 1 request per second
+uv sync                                                  # everything installs into this folder's .venv
+uv run server.py                                         # any OpenAI client can use http://127.0.0.1:8000/v1
+uv run -m bench.loadtest run experiments/my-run 1        # in a second terminal: 1 request per second
 ```
 
-The first start downloads Qwen3-0.6B (about 1.5 GB). Details are in the [journal](JOURNAL.md).
+The first start downloads Qwen3-0.6B (about 1.5 GB).
+
+## Find your way around
+
+| Where | What |
+|---|---|
+| [`model.py`](model.py) | Qwen3 in plain PyTorch, and generation. **Start here** |
+| [`server.py`](server.py) | The API and the scheduler. **Then here** |
+| [`checks/`](checks) | Is it correct? Against Hugging Face's model and OpenAI's client |
+| [`bench/`](bench) | How fast is it? Load test, workload, cost tests |
+| [`experiments/`](experiments) | Raw results, one folder per run |
+| [`JOURNAL.md`](JOURNAL.md) | Every experiment: prediction, result, lesson |
+| [`docs/`](docs) | The plan, documentary notes, charts and clips |

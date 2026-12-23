@@ -18,3 +18,19 @@ load, 86% of the time was spent standing in line.
 official model.
 
 **Visuals.** `cp0-timeline.png` (the grey bars growing) · `cp0-latency.png` · `cp0-api-page.png`
+
+## Chapter 1: Words as they come
+
+**The hook.** The same answer, the same total time. Why does one feel instant and the other feel broken?
+
+**What happened.** The server learned to send each word as it is written, in the same format OpenAI uses. On a quiet server
+the first words arrive in 0.08 seconds instead of a full answer after 1.1.
+
+**The surprise.** On a busy server, streaming does almost nothing. You still stand in line for 6 seconds, then watch the words appear.
+
+**Behind the scenes.** The first test claimed the longer route was faster. It was the test that was wrong: one contestant always
+got to run on a warm track. Also, the first demo clip had the model blaming the blue sky on ozone, so the question was changed.
+
+**Numbers for the screen.** 0.08 s to the first words · 0 measurable cost for the API · 6.0 s in line when busy.
+
+**Visuals.** `cp1-streaming.mp4` · `cp1-words.png` · `cp1-first-words.png`

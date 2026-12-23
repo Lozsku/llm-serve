@@ -86,3 +86,47 @@ overlap, even when someone hangs up mid-answer.
 - **Quiet (0.5/s):** first text after about 0.08 s instead of a full answer after 1.1 s. Same throughput as checkpoint 0.
 - **Overloaded (2/s):** throughput unchanged within the 5% noise. Streaming barely helps: first text still takes about 6 s,
   because the wait is the line, not the writing.
+
+**At a glance:** the first words appear almost at once, but only if nobody is ahead of you.
+
+![The same question answered all at once and streamed](docs/media/cp1-streaming.gif)
+
+*(Two real requests, sent one after the other and replayed side by side at real speed. Sharper version:
+[`cp1-streaming.mp4`](docs/media/cp1-streaming.mp4).)*
+
+**API cost** (`experiments/cp1-api-cost/`, one 128-token answer, median of 12, range in brackets):
+
+| Way | Total | First text |
+|---|---|---|
+| Calling the model directly | 1.447 s (1.433-1.472) | 16 ms |
+| Through the API, all at once | 1.439 s (1.420-1.472) | 1,439 ms |
+| Through the API, streamed | 1.441 s (1.423-1.453) | 16 ms |
+
+![When the words arrive](docs/media/cp1-words.png)
+
+**Under load** (`experiments/cp1-stream/`, same workload as checkpoint 0, average of 3 repeats):
+
+| Load | Output tokens/s | Median first words | Median full answer |
+|---|---|---|---|
+| 0.5/s | 37.2 (checkpoint 0: 37.2) | **0.08 s** | 1.13 s |
+| 2/s | 81.8 (checkpoint 0: 80.7, inside the noise) | **6.0 s** | 6.4 s |
+
+![First words against full answer, quiet and overloaded](docs/media/cp1-first-words.png)
+
+**Predictions:** quiet and overloaded were both right. The API cost was wrong: I predicted about 2%, and it is too small to
+measure (all three ranges overlap).
+
+**A wrong result, caught because it made no sense.** The first cost test said streaming through the server was 22 ms *faster*
+than calling the model directly. The ways took turns in a fixed rotation, so streaming always ran right after another server
+request, while the other two always followed a switch between two programs, which costs the GPU about 25 ms. Fixed by
+shuffling the order and running a short untimed request first.
+
+**What I learned:**
+- **The API layer is free at this scale.** The model takes about 11 ms per token, and the API's work disappears next to it.
+- **Streaming changes how it feels, not how fast it is.** Quiet: 15 times sooner to the first words. Overloaded: no help,
+  because the wait is the line.
+- **Taking turns is not enough for a fair test; the order matters too.**
+
+**Tidied up:** checks are now in `checks/`, speed tests in `bench/`. `model.py` and `server.py` stay at the top.
+
+**Checkpoint 1 done.** Next: checkpoint 2, answering several people at once.
