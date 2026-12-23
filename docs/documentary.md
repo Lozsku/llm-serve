@@ -100,3 +100,21 @@ comparison was unfair.
 **Numbers for the screen.** 4.05 s to 0.26 s · 96% of the reading skipped · 0.24 s to 5.3 s with pieces that are too small.
 
 **Visuals.** `cp5-remember.mp4` (red rows turning yellow one by one, against all at once) · `cp5-prefix.png`
+
+## Chapter 7: Break it on purpose
+
+(Chapter 6, the race against vLLM, comes later: it needs a rented-size GPU.)
+
+**The hook.** What happens when you kill your own server while people are using it?
+
+**What happened.** Four attacks in four minutes. Kill it: back in 7 seconds. Freeze it: 32 seconds. Flood it: nobody is left without a reply. Install a
+broken version: nobody even notices.
+
+**The surprise.** The worst failure is the quiet one. A frozen model behind a friendly web server looks healthy from the outside.
+
+**Behind the scenes.** The first crash was not on the script. 100 visitors made the server run out of memory, because it copied a 0.6 GB table for every word.
+The dashboard had been running for one minute and had already found a real bug.
+
+**Numbers for the screen.** 7 s, 32 s, 20 s, 0 s · 4.0 GB to 3.4 GB · the dashboard names the trouble after 2 to 6 seconds.
+
+**Visuals.** `cp7-failures.mp4` · `cp7-dashboard.png` (the real Grafana)

@@ -467,3 +467,46 @@ too. Now `deploy/down.sh` only stops our own cluster.
 | Hang (the web server answers, the model does not) | Model stuck, then Server down | 6 s | 40 s |
 | Flood (20 extra people per second for 15 s) | Too many people | 3 s | 20 s |
 | Bad release (a version that cannot start) | nothing: the old version keeps working | - | no visitor notices |
+
+**At a glance:** four failures, one visitor per second. Red squares got no answer, orange ones were told to try again.
+
+![A server broken four times](docs/media/cp7-failures.gif)
+
+*(Drawn from the real results at 10x speed. Sharper version: [`cp7-failures.mp4`](docs/media/cp7-failures.mp4).)*
+
+**The real dashboard for the same 220 seconds:**
+
+![The Grafana dashboard during the failures](docs/media/cp7-dashboard.png)
+
+**Results** (`experiments/cp7-failures/`, one run, on the CPU):
+
+| Failure | The dashboard said | After | Visitors who got no answer | Told to try again | Answered again after |
+|---|---|---|---|---|---|
+| Crash | Server down | 2 s | 6 | 0 | 7 s |
+| Hang | Model stuck, then Too many people, then Server down | 6 s | 22 | 9 | 32 s |
+| Flood | Too many people | 2 s | 0 | 14 | 20 s |
+| Bad release | nothing | - | **0** | 0 | nobody noticed; Helm went back to the old version after 27 s |
+
+**Predictions:**
+
+| Prediction | Result | Right? |
+|---|---|---|
+| Crash: alert after 2 s, well after 10 s | 2 s, 7 s | Yes, a little better |
+| Hang: Model stuck after 6 s, well after 40 s | 6 s, 32 s | Yes, a little better |
+| Hang: only "Model stuck" and "Server down" | "Too many people" as well | **No**, see below |
+| Flood: alert after 3 s, well after 20 s | 2 s, 20 s | Yes |
+| Bad release: no alert, no visitor notices | the same | Yes |
+
+**What I learned:**
+- **A hang is worse than a crash.** A dead program is noticed at once. A frozen one still looks alive: 31 visitors were lost or turned away instead
+  of 6. Only the check "is there work, and is it moving?" found it. "Does the web server answer?" would have said yes forever.
+- **Most of the 32 seconds is patience:** 15 s before calling it stuck, then three failed checks in a row. Shorter would recover sooner, but could restart a
+  server that is only slow. That is a choice, not a bug.
+- **One failure can set off a second alarm.** While the model was stuck, the line filled up, so "Too many people" lit up too. It was a symptom.
+  The first alarm was the cause. The dashboard shows them in time order, which is what makes that visible.
+- **A broken version is harmless if the old one keeps working until the new one is ready.**
+
+**Not tested:** more than one server at a time (the memory does not allow two models), a full disk or a lost machine, and each failure happened only once, so the
+times are examples, not averages. "Broken answers" was never set off. The Mac was also in use for other work, which can stretch the times by seconds.
+
+**Checkpoint 7 done.** Next: checkpoint 6 on Kaggle.

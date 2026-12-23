@@ -87,14 +87,20 @@ async def main(folder):
     fired = {k: sorted(set(v)) for k, v in fired.items()}
     os.makedirs(folder, exist_ok=True)
     json.dump({'start': start, 'visitors': visitors, 'broken': broken, 'alerts': fired}, open(f'{folder}/results.json', 'w'), indent=1)
-    for (at, name, _), until in zip(PLAN, [p[0] for p in PLAN[1:]] + [END]):
-        group = [v for v in visitors if at <= v['came'] < until]
+    summary(folder)
+
+
+def summary(folder):
+    """One line per failure. A visitor counts for the failure during which their visit ended."""
+    r = json.load(open(f'{folder}/results.json'))
+    for (at, name, _), until in zip(PLAN, [p[0] for p in PLAN[1:]] + [END + 60]):
+        group = [v for v in r['visitors'] if at <= v['came'] + v['took'] < until]
         results = [v['result'] for v in group]
-        bad = [v for v in group if v['result'] != 'answered']
-        again = min((v['came'] + v['took'] for v in group if v['result'] == 'answered' and (not bad or v['came'] > bad[-1]['came'])), default=None)
-        named = {k: min(t for t in v if at <= t < until) - at for k, v in fired.items() if any(at <= t < until for t in v)}
-        print(f'{name}: {({r: results.count(r) for r in set(results)})}, alerts after {named} s, all well after',
-              f'{again - at:.0f} s' if bad and again else 'no trouble')
+        bad = [v['came'] for v in group if v['result'] != 'answered']
+        again = min((v['came'] + v['took'] for v in group if v['result'] == 'answered' and v['came'] > max(bad)), default=0) if bad else at
+        named = {k: min(t for t in v if at <= t < until) - at for k, v in r['alerts'].items() if any(at <= t < until for t in v)}
+        print(f'{name}: {({x: results.count(x) for x in sorted(set(results))})}, alerts after {named} s, answered again after {again - at:.0f} s')
 
 
-asyncio.run(main(sys.argv[1]))
+if __name__ == '__main__':
+    asyncio.run(main(sys.argv[1]))
