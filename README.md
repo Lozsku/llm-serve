@@ -3,7 +3,11 @@
 An LLM inference server built from scratch: an OpenAI-style streaming API with continuous batching and a prefix cache.
 Same rule as [local-llm](https://github.com/Lozsku/local-llm): **change one thing, measure it, write down what I learn.**
 
-![14 people, 8 seats: static against continuous batching](docs/media/cp3-seats.gif)
+**With the same memory on the same GPU, it reaches 48% of vLLM's speed when 192 people ask at once**, in about 650 lines of Python.
+
+![192 people at once: llm-serve against vLLM](docs/media/cp6-race.gif)
+
+**[Read the story](docs/blog.md)** · [watch the 95-second tour](docs/media/cp8-tour.mp4) · [every experiment](JOURNAL.md)
 
 | # | Checkpoint | Result |
 |---|---|---|
@@ -15,7 +19,7 @@ Same rule as [local-llm](https://github.com/Lozsku/local-llm): **change one thin
 | 5 | Remember what was read, read long prompts in pieces | Shared instructions at 3 requests/s: first words 0.24 s to 0.06 s, longest pause 0.34 s to 0.11 s |
 | 6 | Against vLLM on the same GPU (Kaggle T4) | Same memory, 192 people at once: 302 tokens/s against 628, **48% of vLLM**. It fits 1.44x more people and is 1.44x quicker per token |
 | 7 | Container, Kubernetes, live dashboard, failures on purpose | Killed, frozen, flooded, given a broken version: the dashboard shows it in 2 to 6 s and the service recovers by itself in at most 32 s |
-| 8 | Demo and write-up | [planned](docs/plan.md) |
+| 8 | Demo and write-up | [The story](docs/blog.md), [the tour](docs/media/cp8-tour.mp4) |
 
 ## Run it
 
@@ -41,4 +45,4 @@ The first start downloads Qwen3-0.6B (about 1.5 GB).
 | [`deploy/`](deploy) | Run it as a service: cluster, dashboard, alerts |
 | [`experiments/`](experiments) | Raw results, one folder per run |
 | [`JOURNAL.md`](JOURNAL.md) | Every experiment: prediction, result, lesson |
-| [`docs/`](docs) | The plan, documentary notes, charts and clips |
+| [`docs/`](docs) | The story, the plan, documentary notes, charts and clips |

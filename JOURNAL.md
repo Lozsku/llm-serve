@@ -594,7 +594,7 @@ vLLM is 2.1 times faster, and that is two equal halves: 1.44 times more people a
   falls from 628 to 548: with many people, each step has enough work for the GPU to matter more than the overhead.
 - **The GPU is mostly idle for one person:** 37% busy with ours, 29% with eager vLLM, 84 to 92% with compiled vLLM. That fits a GPU waiting for
   Python to send the next small job. I have not proven it with a profiler.
-- **More memory buys shorter lines more than speed.** vLLM with six times the memory in use is 18% faster when full, but the first words come after 2.5 s instead of 7.
+- **More memory buys shorter lines more than speed.** vLLM with five times the conversation memory is 18% faster when full, but the first words come after 2.5 s instead of 7.
   The price: each answer is written three times slower (about 123 ms per token against 45).
 
 **Not fair in every way:** vLLM starts 6 to 11 times slower than ours because it prepares all this, and it supports hundreds of models. The equal-memory test holds the
@@ -606,3 +606,18 @@ two cannot be told apart here.
 **If I continued:** memory in blocks first (up to 1.44x when full), then compiled steps (the most for a single person).
 
 **Checkpoint 6 done.** Next: checkpoint 8, the demo and the write-up.
+
+## Checkpoint 8: Demo and write-up (2026-12-23)
+
+**Made:** a tour of the whole project in 95 seconds ([`cp8-tour.mp4`](docs/media/cp8-tour.mp4)) and the story in one page ([`docs/blog.md`](docs/blog.md)).
+
+**Checked again on the finished code, on the Mac:** `check_model.py` 72 of 72, `check_batch.py` 19 of 21 as before (the other two at near ties,
+0.016 and 0.031 apart), and `check_api.py`, `check_flood.py` and `check_metrics.py` all pass.
+
+**A mistake caught:** the card before the flood clip first said "84 instead of 15", but the clip compares 84 with 36 (both averages). 15 is the older server
+with fixed seats. The card now says 36. The clip itself shows one round (93 against 37).
+
+**A possible contribution to vLLM:** with `--dtype half`, vLLM 0.35.0 printed the same "Attempted to load weight" warning 171 times in one start, after already
+saying once that it casts the model to 16-bit floats. Nothing has been sent to them.
+
+**Checkpoint 8 done.** That was the last one in the plan.

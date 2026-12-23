@@ -128,8 +128,16 @@ The dashboard had been running for one minute and had already found a real bug.
 **The surprise.** Take away vLLM's compiled code and give it one person: now it is the slower one, 27 tokens per second against 38.
 
 **Behind the scenes.** The free GPU was guarded by a phone check, a queue of 18 minutes, and a notebook that once stopped halfway without a word.
-The predictions for the busy tests were three times too high for vLLM.
+The predictions for vLLM when busy were three to five times too high.
 
 **Numbers for the screen.** 302 against 628 tokens per second · 19 against 28 people at once · 64 against 45 ms per token · 13 s against 148 s to start.
 
 **Visuals.** `cp6-race.mp4` (two walls turning green) · `cp6-why.png` (the gap in two halves) · `cp6-speed.png`
+
+## Chapter 8: What it was worth
+
+**The hook.** A handful of ideas, one laptop, one free GPU. Which ones mattered?
+
+**The answer.** Mostly one rule: never leave a seat empty. After that, remembering what was already read, and being honest when it is full.
+
+**Visuals.** `cp8-tour.mp4` (the whole project in 95 seconds)
