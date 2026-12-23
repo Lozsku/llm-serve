@@ -1,9 +1,9 @@
 """
 Is our Qwen3 the real Qwen3? Compare with Hugging Face's version.
 
-    uv run check_model.py reference   # Hugging Face on the CPU in fp32: saves its logits and text
-    uv run check_model.py cpu         # ours, same settings: logits should match almost exactly
-    uv run check_model.py mps         # ours as we serve it (fp16 on the GPU): small differences expected
+    uv run -m checks.check_model reference   # Hugging Face on the CPU in fp32: saves its logits and text
+    uv run -m checks.check_model cpu         # ours, same settings: logits should match almost exactly
+    uv run -m checks.check_model mps         # ours as we serve it (fp16 on the GPU): small differences expected
 """
 import sys
 import torch

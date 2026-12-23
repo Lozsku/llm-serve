@@ -1,7 +1,7 @@
 """
 Does the server behave like OpenAI's? Start server.py first, then:
 
-    uv run --with openai check_api.py
+    uv run --with openai -m checks.check_api
 """
 import time
 from types import SimpleNamespace

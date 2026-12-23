@@ -1,8 +1,8 @@
 """
 Pretend to be many users. Every run replays the same requests (workload.json), so servers can be compared fairly.
 
-    uv run loadtest.py make                          # write workload.json (once)
-    uv run loadtest.py run experiments/name 0.5      # send 0.5 requests per second on average, save the results
+    uv run -m bench.loadtest make                          # write workload.json (once)
+    uv run -m bench.loadtest run experiments/name 0.5      # send 0.5 requests per second on average, save the results
 """
 import asyncio
 import json
@@ -28,7 +28,7 @@ def make():
         requests.append({'arrival': t, 'max_tokens': rng.choice([16, 32, 64, 128]),
                          'prompt': f'{notes}\nWrite a short story about {rng.choice(TOPICS)}.\n'})
         t += rng.expovariate(1.0)  # at 1 request per second; `run` stretches or squeezes this
-    json.dump(requests, open('workload.json', 'w'), indent=1)
+    json.dump(requests, open('bench/workload.json', 'w'), indent=1)
 
 
 async def ask(client, prompt, max_tokens):
@@ -54,7 +54,7 @@ async def send(client, r, start, rate):
 
 
 async def run(folder, rate):
-    requests = json.load(open('workload.json'))
+    requests = json.load(open('bench/workload.json'))
     limits = httpx.Limits(max_connections=None)
     async with httpx.AsyncClient(timeout=600, limits=limits) as client:
         for r in requests[:3]:  # warm up: the GPU compiles its kernels on the first calls
