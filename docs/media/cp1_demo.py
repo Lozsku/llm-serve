@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 URL = 'http://127.0.0.1:8000/v1/chat/completions'
 QUESTION = 'Write a two-paragraph story about a small robot who finds a lighthouse.'
 FPS, W, H = 25, 1280, 720
-BG, PANEL, INK, DIM, AMBER = '#0d1117', '#161b22', '#e6edf3', '#8b949e', '#fbbf24'
+BG, PANEL, INK, DIM, AMBER = '#0d1117', '#161b22', '#e6edf3', '#8b949e', '#ffe600'
 MENLO = '/System/Library/Fonts/Menlo.ttc'
 big, body, small = (ImageFont.truetype(MENLO, s) for s in (26, 16, 17))
 

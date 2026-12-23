@@ -3,14 +3,15 @@
 An LLM inference server built from scratch: an OpenAI-style streaming API with continuous batching and a prefix cache.
 Same rule as [local-llm](https://github.com/Lozsku/local-llm): **change one thing, measure it, write down what I learn.**
 
-![The same question answered all at once and streamed](docs/media/cp1-streaming.gif)
+![14 people, 8 seats: static against continuous batching](docs/media/cp3-seats.gif)
 
 | # | Checkpoint | Result |
 |---|---|---|
 | 0 | Naive server, one request at a time | 81 tokens/s at most; 6.5 s median wait at 2 requests/s |
 | 1 | Streaming, in OpenAI's format | First words in 0.08 s instead of 1.1 s on a quiet server; no measurable API cost |
 | 2 | Static batching, up to 8 at once | 85 → 106 tokens/s and half the median wait at 2 requests/s, but 48% of seats sit empty |
-| 3-8 | Continuous batching, prefix cache, vLLM comparison, operations | [planned](docs/plan.md) |
+| 3 | **Continuous batching** | 106 → 191 tokens/s at 4 requests/s; median answer 12.6 → 4.5 s |
+| 4-8 | Overload, prefix cache, vLLM comparison, operations | [planned](docs/plan.md) |
 
 ## Run it
 

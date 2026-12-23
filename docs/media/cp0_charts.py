@@ -3,7 +3,7 @@ import json
 import matplotlib.pyplot as plt
 import numpy as np
 
-BG, INK, DIM, WAIT, WORK = '#0d1117', '#e6edf3', '#8b949e', '#484f58', '#fbbf24'
+BG, INK, DIM, WAIT, WORK = '#0d1117', '#e6edf3', '#8b949e', '#484f58', '#ffe600'
 plt.rcParams.update({'figure.facecolor': BG, 'axes.facecolor': BG, 'savefig.facecolor': BG, 'text.color': INK,
                      'axes.labelcolor': DIM, 'xtick.color': DIM, 'ytick.color': DIM, 'axes.edgecolor': WAIT,
                      'axes.spines.top': False, 'axes.spines.right': False, 'font.size': 12})

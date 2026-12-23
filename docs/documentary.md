@@ -51,3 +51,19 @@ padded to match the longest one, and everyone pays for its length.
 **Numbers for the screen.** 12 s to 6 s typical wait · 48% empty seats · 407 possible, 109 achieved.
 
 **Visuals.** `cp2-timeline.png` (the steps of the bus leaving) · `cp2-empty-seats.png` · `cp2-batch-size.png`
+
+## Chapter 3: Never an empty seat
+
+**The hook.** Same laptop, same model, same eight seats. One rule changes, and it is almost twice as fast.
+
+**What happened.** The bus became a restaurant. When someone finishes, the next person sits down at once, while everyone else keeps
+eating. At 4 requests per second the typical answer went from 12.6 seconds to 4.5. At 2 per second the line disappeared.
+
+**The surprise.** While people are waiting, 98% of the seats are in use, against 44% before.
+
+**Behind the scenes.** Three answers changed by a word when the table was shared. It looked like a bug. In full precision all 16
+matched: the model had been torn between two words, and rounding tipped it.
+
+**Numbers for the screen.** 106 to 191 tokens per second · 12.6 s to 4.5 s · 44% to 98% of seats in use.
+
+**Visuals.** `cp3-seats.mp4` (the best clip so far) · `cp3-compare.png` · `cp3-timeline.png`

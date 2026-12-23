@@ -238,3 +238,45 @@ looks at memory properly.
 - **4/s:** continuous reaches about 190 tokens/s, median about 5 s (static: about 115 tokens/s and 12 s).
 - **Seats:** static about half empty; continuous over 90% full while there is a line.
 - **The price:** a newcomer's prompt makes everyone pause. The longest pause in a typical answer is about 0.1 s, against 0.03 s for static.
+
+**At a glance:** the same model, the same laptop, the same 8 seats. Filling them the moment they are free nearly doubles the speed.
+
+![14 people, 8 seats: static against continuous batching](docs/media/cp3-seats.gif)
+
+*(Real runs replayed at real speed: everyone is done after 3.7 s instead of 6.4 s. Sharper version:
+[`cp3-seats.mp4`](docs/media/cp3-seats.mp4).)*
+
+![Static against continuous batching](docs/media/cp3-compare.png)
+
+**Results** (`experiments/cp3-continuous/`, code `1d4cfb4`, average of 2 repeats):
+
+| Load | Batching | Output tokens/s | Median full answer | Slowest | Median first words | Typical longest pause |
+|---|---|---|---|---|---|---|
+| 2/s | static | 107 | 5.9 s | 12.0 s | 3.8 s | 0.11 s |
+| 2/s | **continuous** | **138** | **1.0 s** | 3.7 s | **0.04 s** | 0.07 s |
+| 4/s | static | 106 | 12.6 s | 23.9 s | 10.1 s | 0.13 s |
+| 4/s | **continuous** | **191** | **4.5 s** | 8.7 s | 2.4 s | 0.10 s |
+
+![The same 64 requests at 4 per second](docs/media/cp3-timeline.png)
+
+At 2/s, 138 tokens/s is not the limit: it is all anyone asked for. The line never forms.
+
+**Predictions:**
+
+| Prediction | Result | Right? |
+|---|---|---|
+| 2/s: 130 tokens/s, median 2 s | 138, 1.0 s | Better than predicted |
+| 4/s: 190 tokens/s, median 5 s | 191, 4.5 s | Yes |
+| Static: 6 s and 12 s | 5.9 s and 12.6 s | Yes |
+| Seats over 90% full while there is a line | 98% (static: 44%) | Yes |
+| Longest pause: 0.1 s, against 0.03 s for static | 0.10 s against 0.13 s | Half: static pauses are longer, because 8 people sit down at once |
+
+**What I learned:**
+- **When people may sit down matters more than anything so far:** 1.8 times the tokens per second at 4/s from one scheduling rule.
+- **Removing the filler alone gained nothing measurable** (static: 109 tokens/s with filler, 106 without). A step still costs as much as
+  the longest conversation at the table.
+- **Not everyone wins:** 3 of 64 requests at 2/s and 4 of 64 at 4/s finished later than with static batching. With more seats in use,
+  each person's words come a little slower (27 tokens/s against 30 at 4/s).
+- **Noise:** the second round at 4/s was 5 to 8% slower, probably heat. The effect here is ten times bigger.
+
+**Checkpoint 3 done.** Next: checkpoint 4, what happens when far too many people come.
